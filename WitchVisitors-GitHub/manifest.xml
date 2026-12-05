@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>witch_visitors</ID>
+  <Name>可能是魔法少女</Name>
+  <Author>MuR</Author>
+  <ModVersion>1.2.4</ModVersion>
+  <Description>你和魔法少女的故事从这里开始</Description>
+  <GameVersions>
+    <Version>1.0.0</Version>
+  </GameVersions>
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>WitchVisitors.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>
