@@ -117,7 +117,16 @@ namespace WitchVisitors
             // 开场就把原版拾荒客的货单铺到前台，再补上这次能卖的两件监牢之物。
             Dialogue head = StoryKit.ClientLine(null, "……这些东西，要看看吗？", () =>
             {
-                StoreClientList.AddScavGeneralStock();
+                // 神秘拾荒客复用原版货单，但按需求不带木材。
+                ExpansionLoot.SuppressScavWood();
+                try
+                {
+                    StoreClientList.AddScavGeneralStock();
+                }
+                finally
+                {
+                    ExpansionLoot.ReleaseScavWood();
+                }
                 StockJailItems(pending);
             });
             client.mainDialogue = head;

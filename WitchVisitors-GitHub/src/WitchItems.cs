@@ -166,7 +166,7 @@ namespace WitchVisitors
 
             GameItem item = ItemDirectory.CreateEmptyItem(SafeId);
             item.name = "保险箱";
-            item.shortDescription = "放进去的东西一定不会丢。";
+            item.shortDescription = "里面的东西很重要，务必妥善保存。";
             item.SetValue(0L);
             item.SetSpriteAndShapeFromMod(ModEntry.ModId, "witch_safe");
 

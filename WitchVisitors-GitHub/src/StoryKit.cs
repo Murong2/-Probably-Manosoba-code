@@ -481,14 +481,20 @@ namespace WitchVisitors
         /// <summary>赠送并返回生成的物品（失败返回 null）。</summary>
         internal static GameItem GiveGiftItem(string identifier, string displayName, string description = null)
         {
-            if (PlayerStore.Instance == null)
-            {
-                return null;
-            }
             GameItem item = DirectoryMaster.Item(identifier, false);
             if (item == null)
             {
                 ModEntry.Log.Warning("赠送物品不存在: " + identifier);
+                return null;
+            }
+            return GiveExistingItem(item, displayName, description);
+        }
+
+        /// <summary>赠送一个已经构造/改好状态的物品（例如巨型营养果、特定熟度的荧光莓）。</summary>
+        internal static GameItem GiveExistingItem(GameItem item, string displayName, string description = null)
+        {
+            if (item == null || PlayerStore.Instance == null)
+            {
                 return null;
             }
             if (!string.IsNullOrEmpty(description))
@@ -496,7 +502,7 @@ namespace WitchVisitors
                 item.shortDescription = description;
             }
             PlayerStore.Instance.AddDirectSellingItemToTableMiddle(item, isOwend: true);
-            Notify("收到赠送：" + (string.IsNullOrEmpty(displayName) ? identifier : displayName));
+            Notify("收到赠送：" + (string.IsNullOrEmpty(displayName) ? item.identifier : displayName));
             return item;
         }
 

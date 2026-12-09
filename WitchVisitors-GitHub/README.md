@@ -2,7 +2,7 @@
 
 A content mod for the single-player game **Probably Stolen** (Steam AppID 4348910). It adds 14 magic-girl characters with story nodes, dialogue, items and a small number of UI panels, using the game's own mod API and Harmony patches applied by the game's built-in mod loader.
 
-Steam Workshop item: **3848517339** (being re-published after a wrongful removal; see [AUDIT.md](AUDIT.md)).
+Steam Workshop item: **3850936686** (being re-published after a wrongful removal; see [AUDIT.md](AUDIT.md)).
 
 ## Features
 
@@ -12,6 +12,8 @@ Steam Workshop item: **3848517339** (being re-published after a wrongful removal
 - Random customers and side quests, unlocked progressively by story nodes; configurable per save.
 - 14 "魔女礼赠" gift items, 10 "监牢之物" items, a safe that only accepts gifts/jail items, two readable photos, a hand-written note.
 - A recurring "神秘的拾荒客" that sells scavenger goods plus jail items.
+- Six one-time story NPCs (mercenary, fan, thief, gossip, revolutionary, upper-class citizen) with vanilla-style trading behavior.
+- "Execution-device art" production chain (v1.3.23): a day-19 story client, a 400-credit Wilde service that hands over a forge, an assembler and a phone slip, seven craftable parts, eleven devices (own `special_art` item type), a hydroponic sapling grown for lumber, and two phone-summoned art buyers (one pays triple for devices matching 1-2 demanded tags). Details in [DESIGN.md](DESIGN.md).
 
 ## Building
 
@@ -37,12 +39,14 @@ The build copies the DLL plus `manifest.xml`, `Textures/**` and `Books/**` into 
 
 ## Repository layout
 
-- `src/` — all 18 C# source files.
+- `src/` — all 29 C# source files.
 - `Textures/` — portrait sprites, item icons (`Items/`), paper UI sprites (`Paper/`).
-- `Books/` — JSON data for the two readable photos.
-- `manifest.xml` — mod manifest.
+- `Books/` — JSON data for the two readable photos and the execution-device manual.
+- `manifest.xml` — mod manifest (v1.3.23).
+- `DESIGN.md` — detailed design notes, story nodes and change history.
 - `AUDIT.md` — technical audit and security disclosure (also used for the Steam appeal).
 - `FILE_HASHES.sha256` — SHA-256 of every file in this repository.
+- `copy_textures.py` — helper that scales the source artwork into the shipped PNG textures.
 
 ## License
 

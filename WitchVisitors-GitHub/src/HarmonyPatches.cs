@@ -53,6 +53,19 @@ namespace WitchVisitors
             {
                 __result = JailItems.TypeLabel;
             }
+            else if (typeConst == ExpansionIds.SpecialArtType)
+            {
+                __result = ExpansionIds.SpecialArtTypeLabel;
+            }
+            else
+            {
+                // 装置特征标签（ART_*）：顾客需求、谈判标签芯片都会走这里显示
+                string tagName = ExpansionIds.TryDemandName(typeConst);
+                if (tagName != null)
+                {
+                    __result = tagName;
+                }
+            }
         }
     }
 
@@ -314,6 +327,7 @@ namespace WitchVisitors
                 return false;
             }
             StoryProgress.OnClientDismissed(client);
+            LoreNPCs.OnClientDismissed(client);
             return true;
         }
     }
@@ -332,8 +346,10 @@ namespace WitchVisitors
                 return;
             }
             StoreClient blueprint = __instance.currentClientInstance.GetClientBlueprint();
-            if (blueprint == null || blueprint.identifier == null
-                || !blueprint.identifier.StartsWith("witch_story_", System.StringComparison.Ordinal))
+            bool isStory = blueprint != null && blueprint.identifier != null
+                && blueprint.identifier.StartsWith("witch_story_", System.StringComparison.Ordinal);
+            bool isLoreNpc = LoreNPCs.IdOfClient(blueprint) != null;
+            if (!isStory && !isLoreNpc)
             {
                 return;
             }
@@ -423,6 +439,73 @@ namespace WitchVisitors
     }
 
 
+    /// <summary>
+    /// 水培机用「收获物 id + _p」去原版图集里找生长贴图，模组物品当然找不到。
+    /// 这里在取图集贴图的最底层拦截，换成模组自带的 art_wood_p / art_wood_p2。
+    /// </summary>
+    [HarmonyPatch(typeof(RenderHandler), "LoadFromAtlasRaw")]
+    internal static class HydroponicSpritePatch
+    {
+        private static bool Prefix(string atlasPath, string name, ref Sprite __result)
+        {
+            if (!string.Equals(atlasPath, "Items/items_hydroponic_plant", System.StringComparison.Ordinal)
+                || string.IsNullOrEmpty(name)
+                || !name.StartsWith("art_wood", System.StringComparison.Ordinal))
+            {
+                return true;
+            }
+            Sprite sprite = ExpansionHydro.GetModSprite(name);
+            if (sprite == null)
+            {
+                return true;
+            }
+            __result = sprite;
+            return false;
+        }
+    }
+
+    /// <summary>普通拾荒客摆货时，固定 25% 概率多带 1 份木材（要付钱）。</summary>
+    [HarmonyPatch(typeof(StoreClientList), "AddScavGeneralStock")]
+    internal static class ScavWoodPatch
+    {
+        private static void Postfix()
+        {
+            ExpansionLoot.TryAddScavWood();
+        }
+    }
+
+    /// <summary>被材料吸引的卖家摆货时，按声望加权的概率多带 1 份木材（要付钱）。</summary>
+    [HarmonyPatch(typeof(StoreClientListSupplier), "AddScavMaterialStock")]
+    internal static class MaterialSellerWoodPatch
+    {
+        private static void Postfix()
+        {
+            ExpansionLoot.TryAddMaterialSellerWood();
+        }
+    }
+
+    /// <summary>退休农夫谈完话后，固定多摆 2 份小型树种。</summary>
+    [HarmonyPatch(typeof(StoreClientListSpec), "CreateRetiredFarmer")]
+    internal static class FarmerSeedPatch
+    {
+        private static void Postfix(StoreClient __result)
+        {
+            if (__result == null || __result.mainDialogue == null)
+            {
+                return;
+            }
+            System.Action original = __result.mainDialogue.endAction;
+            __result.mainDialogue.endAction = () =>
+            {
+                if (original != null)
+                {
+                    original();
+                }
+                ExpansionLoot.AddFarmerSeeds();
+            };
+        }
+    }
+
     /// <summary>诊断：打印剧情顾客的每一句对话，定位“成交后仍在说话”的来源。</summary>
     [HarmonyPatch(typeof(DialogUIManager), "StartDialogue")]
     internal static class DialogueTracePatch
@@ -455,4 +538,26 @@ namespace WitchVisitors
             }
         }
     }
+
+    /// <summary>
+    /// 电话簿里「艺术联络人」的名字：游戏用 GetLocalizedDisplayName() 去 ClientName 表查 locID，
+    /// 模组表里没有这个键，会显示成 translation error。这里对自家 locID 直接返回字面量。
+    /// </summary>
+    [HarmonyPatch(typeof(StorePhoneClient), "GetLocalizedDisplayName")]
+    internal static class PhoneContactNamePatch
+    {
+        private static void Postfix(StorePhoneClient __instance, ref string __result)
+        {
+            if (__instance == null || __instance.locID == null)
+            {
+                return;
+            }
+            if (__instance.locID == ExpansionPhone.ContactLocId)
+            {
+                __result = ExpansionPhone.ContactName;
+            }
+        }
+    }
+
+
 }

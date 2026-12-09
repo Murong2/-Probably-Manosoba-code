@@ -243,6 +243,12 @@ namespace WitchVisitors
         /// <summary>玩家在设置里手动开关（只作用于当前存档）：开启即覆盖主线安排，改用全量 14 人 / 14 条支线。</summary>
         internal static void SetCustomersByPlayer(bool value)
         {
+            // 设置面板的「应用」会把每个 Toggle 的当前值原样回调一次。
+            // 若值没变（例如主线刚把它开到 true），不应把它误记为玩家手动开启。
+            if (CustomersEnabled == value)
+            {
+                return;
+            }
             StoryProgress.SetFlag(ManualCustomersKey, value);
             CustomersEnabled = value;
             if (value)
@@ -254,6 +260,11 @@ namespace WitchVisitors
 
         internal static void SetQuestsByPlayer(bool value)
         {
+            // 同上：值未变化时不记手动标记，避免 Apply 把主线状态写成手动。
+            if (QuestsEnabled == value)
+            {
+                return;
+            }
             StoryProgress.SetFlag(ManualQuestsKey, value);
             QuestsEnabled = value;
             if (value)
@@ -1189,50 +1200,100 @@ namespace WitchVisitors
         }
 
         /// <summary>汉娜（治安部剩余物资）：照原版补给商，按持枪执照等级上货、不上违禁品。</summary>
+        /// <summary>
+        /// S10：完全套用原版 StoreClientList.CreateSecSurplusMerchant 的摆货逻辑
+        /// （同一批随机判定、同一批物品、同样的许可证/声望分支），只把货物排队逐帧摆出，
+        /// 避免在一次对话结尾里连摆十几件卡住主线程。
+        /// </summary>
         private static void StockSecuritySurplus()
         {
-            int permit = PermitHelper.IsGunPermitIII() ? 3 : PermitHelper.IsGunPermitII() ? 2 : PermitHelper.IsGunPermitI() ? 1 : 0;
-            string[] pool =
+            if (PermitHelper.IsGunPermitIII())
             {
-                "grip", "laser", "silencer", "heavy_pistol_ammo", "mag_10mm",
-                "mag_10mm_high", "stock", "short_stock", "armor_plate",
-            };
-            int placed = 0;
-            foreach (string id in pool)
-            {
-                if (placed >= 5)
+                if (RNG.Roll(40))
                 {
-                    break;
+                    QueueSpawn(() => PreBuiltItemHelper.CreatePoliceSMG(ItemFeatureList.EquipmentCondition.Poor), false);
                 }
-                GameItem probe = DirectoryMaster.Item(id, false);
-                if (probe == null || probe.unitValue <= 0 || probe.IsTag("CONTRABAND"))
+                if (RNG.Roll(40))
                 {
-                    continue;
+                    QueueSpawn(() => PreBuiltItemHelper.CreatePoliceSMG(ItemFeatureList.EquipmentCondition.Fair), false);
                 }
-                if (RequiresPermitAbove(probe, permit))
+                if (RNG.Roll(30))
                 {
-                    continue;
+                    QueueSpawn(() => PreBuiltItemHelper.CreatePoliceShotgun(ItemFeatureList.EquipmentCondition.Poor), false);
                 }
-                QueuePlacement(id, stolen: false, debugReason: "治安部剩余物资");
-                placed++;
+                if (RNG.Roll(30))
+                {
+                    QueueSpawn(() => PreBuiltItemHelper.CreatePoliceShotgun(ItemFeatureList.EquipmentCondition.Fair), false);
+                }
+                QueuePlacement("stock", false, "治安部剩余物资");
+                QueuePlacement("short_stock", false, "治安部剩余物资");
+                QueuePlacement("gl", false, "治安部剩余物资");
+                QueuePlacement("bipod", false, "治安部剩余物资");
+                QueuePlacement("mag_10mm_smg", false, "治安部剩余物资");
+                QueuePlacement("mag_10mm_smg", false, "治安部剩余物资");
+                QueuePlacement("mag_10mm_smg_high", false, "治安部剩余物资");
+                QueuePlacement("mag_10mm_smg_box", false, "治安部剩余物资");
             }
-        }
-
-        private static bool RequiresPermitAbove(GameItem item, int permit)
-        {
-            if (item.IsTag("RESTRICTED_3"))
+            if (PermitHelper.IsGunPermitII())
             {
-                return permit < 3;
+                if (RNG.Roll(40))
+                {
+                    QueueSpawn(() => PreBuiltItemHelper.CreatePoliceHandgun(ItemFeatureList.EquipmentCondition.Poor), false);
+                }
+                if (RNG.Roll(40))
+                {
+                    QueueSpawn(() => PreBuiltItemHelper.CreatePoliceHandgun(ItemFeatureList.EquipmentCondition.Fair), false);
+                }
+                QueuePlacement("heavy_pistol_ammo", false, "治安部剩余物资");
+                QueuePlacement("heavy_pistol_ammo", false, "治安部剩余物资");
+                QueuePlacement("heavy_pistol_ammo_p", false, "治安部剩余物资");
+                QueuePlacement("mag_10mm", false, "治安部剩余物资");
+                QueuePlacement("mag_10mm", false, "治安部剩余物资");
+                QueuePlacement("mag_10mm_high", false, "治安部剩余物资");
+                QueuePlacement("mag_10mm_ext", false, "治安部剩余物资");
+                QueuePlacement("grip", false, "治安部剩余物资");
+                QueuePlacement("laser2", false, "治安部剩余物资");
+                QueuePlacement("silencer2", false, "治安部剩余物资");
             }
-            if (item.IsTag("RESTRICTED_2"))
+            if (PermitHelper.IsGunPermitI())
             {
-                return permit < 2;
+                QueuePlacement("heavy_pistol_ammo", false, "治安部剩余物资");
+                QueuePlacement("heavy_pistol_ammo", false, "治安部剩余物资");
+                QueuePlacement("heavy_pistol_ammo_nl", false, "治安部剩余物资");
+                QueuePlacement("heavy_pistol_ammo_nl", false, "治安部剩余物资");
+                QueuePlacement("rds", false, "治安部剩余物资");
+                QueuePlacement("laser", false, "治安部剩余物资");
+                QueuePlacement("compensator", false, "治安部剩余物资");
+                QueuePlacement("silencer", false, "治安部剩余物资");
             }
-            if (item.IsTag("RESTRICTED_1"))
+            if (StoreReputation.IsPerkUnlocked("SEC_RELIABLE_VENDOR"))
             {
-                return permit < 1;
+                QueuePlacement("stun_gun", false, "治安部剩余物资");
+                QueuePlacement("tazer", false, "治安部剩余物资");
+                QueuePlacement("pink_injector", false, "治安部剩余物资");
             }
-            return false;
+            else
+            {
+                if (RNG.Roll(15))
+                {
+                    QueuePlacement("stun_gun", false, "治安部剩余物资");
+                }
+                if (RNG.Roll(15))
+                {
+                    QueuePlacement("tazer", false, "治安部剩余物资");
+                }
+                if (RNG.Roll(50))
+                {
+                    QueuePlacement("pink_injector", false, "治安部剩余物资");
+                }
+            }
+            if (PermitHelper.IsNoGunPermit())
+            {
+                QueuePlacement("heavy_pistol_ammo_nl", false, "治安部剩余物资");
+                QueuePlacement("heavy_pistol_ammo_nl", false, "治安部剩余物资");
+                QueuePlacement("heavy_pistol_ammo_nl", false, "治安部剩余物资");
+                QueuePlacement("pink_injector", false, "治安部剩余物资");
+            }
         }
 
         private static readonly System.Collections.Generic.Dictionary<string, QuestDef> ActiveQuestsByClient =
@@ -1388,13 +1449,47 @@ namespace WitchVisitors
             head = StoryKit.ClientLine(head, "咳咳，收下吧。剩下的，我们留着自己用。");
             StoryKit.Tail(head).SetEndAction(() =>
             {
-                string[] ids = { "nutrifruit", "wine_berry", "kotton_fabric", "fillerweed" };
-                int[] counts = { 6, 4, 2, 8 };
-                int pick = UnityEngine.Random.Range(0, ids.Length);
-                string name = DirectoryMaster.Item(ids[pick], false)?.name;
-                for (int i = 0; i < counts[pick]; i++)
+                // 新剧本：巨型营养果4 / 小型荧光莓4 / 韧棉织物2 / 填料草8，四选一。
+                int pick = UnityEngine.Random.Range(0, 4);
+                int count = new[] { 4, 4, 2, 8 }[pick];
+                string name;
+                switch (pick)
                 {
-                    StoryKit.GiveGift(ids[pick], name);
+                    case 0:
+                        name = "巨型营养果";
+                        for (int i = 0; i < count; i++)
+                        {
+                            // 工厂每次必须现造，不能把同一个 GameItem 实例重复挂到柜台。
+                            StoryKit.GiveExistingItem(PreBuiltItemHelper.CreateNutrifruitHuge(), name);
+                        }
+                        break;
+                    case 1:
+                        name = "小型荧光莓";
+                        for (int i = 0; i < count; i++)
+                        {
+                            GameItem berry = DirectoryMaster.Item("wine_berry", false);
+                            if (berry == null)
+                            {
+                                break;
+                            }
+                            WineHelper.SetBerryCondition(berry, 2);
+                            StoryKit.GiveExistingItem(berry, name);
+                        }
+                        break;
+                    case 2:
+                        name = DirectoryMaster.Item("kotton_fabric", false)?.name ?? "韧棉织物";
+                        for (int i = 0; i < count; i++)
+                        {
+                            StoryKit.GiveGift("kotton_fabric", name);
+                        }
+                        break;
+                    default:
+                        name = DirectoryMaster.Item("fillerweed", false)?.name ?? "填料草";
+                        for (int i = 0; i < count; i++)
+                        {
+                            StoryKit.GiveGift("fillerweed", name);
+                        }
+                        break;
                 }
                 StoryKit.Notify("希罗把第一批成果送给了你。");
             });
@@ -1572,7 +1667,7 @@ internal static void DebugAllQuests()
                 {
                     Id = "S2", Owner = "emma", Intent = StoreClient.ClientIntent.BUY,
                     Tags = new[] { "TREAT" },
-                    NeedValue = 80,
+                    NeedCount = 1,
                     RewardId = "witch_gift_beret", RewardName = "艾玛的贝雷帽",
                     Lines = new[]
                     {
@@ -1584,8 +1679,8 @@ internal static void DebugAllQuests()
                 new QuestDef
                 {
                     Id = "S3", Owner = "coco", Intent = StoreClient.ClientIntent.BUY,
-                    Tags = new[] { "JUNK", "MAKESHIFT" },
-                    NeedValue = 60,
+                    Tags = new[] { "JUNK", "MAKESHIFT", "MATERIAL" },
+                    NeedValue = 120,
                     RewardId = "witch_gift_headphones", RewardName = "可可的猫耳耳机",
                     Lines = new[]
                     {
@@ -1597,8 +1692,8 @@ internal static void DebugAllQuests()
                 new QuestDef
                 {
                     Id = "S4", Owner = "margo", Intent = StoreClient.ClientIntent.SELL,
-                    Tags = new[] { "FIREARM", "AMMUNITION", "MUNITION", "POISON" }, Stolen = true,
-                    NeedValue = 250,
+                    Tags = new[] { "CONTRABAND" }, Stolen = true,
+                    NeedValue = 200,
                     RewardId = "witch_gift_tarot", RewardName = "玛格的塔罗牌",
                     Lines = new[]
                     {
@@ -1678,7 +1773,7 @@ internal static void DebugAllQuests()
                 {
                     Id = "S9", Owner = "shelly", Intent = StoreClient.ClientIntent.BUY,
                     Ids = FindLampItems().ToArray(),
-                    NeedCount = 2,
+                    NeedCount = 1,
                     RewardId = "witch_gift_magnifier", RewardName = "雪莉的放大镜",
                     Lines = new[]
                     {
@@ -1692,7 +1787,7 @@ internal static void DebugAllQuests()
                 {
                     Id = "S10", Owner = "hanna", Intent = StoreClient.ClientIntent.SELL,
                     Tags = new[] { "WEAPON", "ARMOR", "GUN_MOD", "AMMUNITION" },
-                    NeedValue = 180,
+                    NeedValue = 120,
                     RewardId = "witch_gift_fan", RewardName = "汉娜的羽毛扇",
                     Lines = new[]
                     {
@@ -1705,14 +1800,14 @@ internal static void DebugAllQuests()
                 {
                     Id = "S11", Owner = "milia", Intent = StoreClient.ClientIntent.BUY,
                     Tags = new[] { "GUN_MOD" },
-                    NeedValue = 150,
+                    NeedCount = 2,
                     RewardId = "witch_gift_phone", RewardName = "米莉亚的手机",
                     Lines = new[]
                     {
-                        "大叔我来买东西了。",
-                        "治安部想试试自己改造枪械，不知道店长有没有合适的？",
+                        "大叔我来采购货物了。",
+                        "治安部想试试自己改造枪械，不知道店长有没有合适的配件？",
                     },
-                    CompletionLines = new[] { "太好了，大叔把这个送给你吧。" },
+                    CompletionLines = new[] { "太好了，大叔把这个给你吧。" },
                 },
                 new QuestDef
                 {
@@ -1724,7 +1819,7 @@ internal static void DebugAllQuests()
                     {
                         "这，这次我是为了一些私事来的。",
                         "我，我很好奇，这里的艺术作品是什么样的......",
-                        "店主有什么推荐的吗？",
+                        "店长有什么推荐的吗？",
                     },
                     CompletionLines = new[]
                     {
@@ -1736,7 +1831,6 @@ internal static void DebugAllQuests()
                 {
                     Id = "S13", Owner = "alisa", Intent = StoreClient.ClientIntent.BUY,
                     Ids = new[] { "kotton_fabric", "kotton_fiber", "wire" },
-                    NeedValue = 10,
                     NeedCount = 1,
                     RewardId = "witch_gift_headband", RewardName = "亚里沙的发带",
                     Lines = new[]

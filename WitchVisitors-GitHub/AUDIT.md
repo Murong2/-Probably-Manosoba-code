@@ -1,9 +1,9 @@
-# Technical Audit — Workshop Item 3848517339
+# Technical Audit — Workshop Item 3850936686
 
 **Item:** 可能是魔法少女 (WitchVisitors)
 **Game / AppID:** Probably Stolen — 4348910
-**Mod version audited:** 1.2.4
-**Audit date:** 2026-12-05
+**Mod version audited:** 1.3.23
+**Audit date:** 2026-12-09
 **Author:** MuR
 
 This audit is provided together with the complete source so Steam Support and players can verify what the mod does. All claims below are reproducible from the source in this repository.
@@ -14,7 +14,7 @@ A single-player content mod: custom characters, dialogue, items and UI panels, i
 
 ## 2. Files shipped in the Workshop upload
 
-- 50 files, ~5.6 MB total: `manifest.xml`, `WitchVisitors.dll`, `Textures/**` (PNG), `Books/*.json`.
+- 82 files, 5,966,150 bytes (~5.7 MB): `manifest.xml`, `WitchVisitors.dll`, `Textures/**` (77 PNG), `Books/*.json` (3).
 - No `.exe`, `.bat`, `.ps1`, no DLL other than the one mod assembly, no archives, no obfuscated blobs.
 - The complete source and every uploaded file's SHA-256 are in this repository ([FILE_HASHES.sha256](FILE_HASHES.sha256)).
 
@@ -22,7 +22,7 @@ Key hashes (SHA-256):
 
 | File | Size (bytes) | SHA-256 |
 |---|---|---|
-| `WitchVisitors.dll` (v1.2.4) | 118,784 | `2b8afa6f7d700deec241c9ca16a5bcd90dfca09427038ed3b347ac871284b9b2` |
+| `WitchVisitors.dll` (v1.3.23) | 166,400 | `e0f3e38c4e070aa1e3323a61707b609ff91aeca97024de3e35e2cdf8ee344e17` |
 
 ## 3. Assembly dependencies (all provided by the game, none bundled)
 
@@ -36,20 +36,20 @@ All references are declared `Private=false` / `Copy Local=false`: no copies of t
 
 ## 4. Behavior audit — no network / process / registry / arbitrary file access
 
-Full source: 18 C# files, ~6,700 lines. Automated scans for the following APIs returned **zero usages**:
+Full source: 29 C# files, 9,555 lines. Automated scans for the following APIs returned **zero usages**:
 
 `Process.Start`, `System.Diagnostics.Process`, `HttpClient`, `WebClient`, `WebRequest`, `Socket`, `TcpClient`, `UdpClient`, `Microsoft.Win32.Registry`, `DllImport`, `Marshal.*`, `Assembly.Load`, `Reflection.Emit`, `Environment.Exit`, `File.Write*`, `File.Delete`, `Directory.Delete`, `CreateSubKey`.
 
 Notes on the two string matches a naive scanner may flag:
 
 - `System.Diagnostics.Stopwatch` is used only to measure the duration of one in-game sale for performance logging.
-- The substring `Registry` comes from the mod's own class name `AppraisalItemRegistry`, not from `Microsoft.Win32.Registry`.
+- The substring `Registry` comes from the game's own `AppraisalItemRegistry` / `PlantRegistry` / `LootRegistry` types and the mod's item registrations, not from `Microsoft.Win32.Registry`.
 
 The mod contains **no P/Invoke, no native code, no packing, no obfuscation, no ILMerge, and no reflection-based loading of external files**.
 
 ### What it actually does at runtime
 
-- Harmony prefixes/postfixes on a small set of game methods (dialogue flow, sale completion, customer dismissal, day transitions).
+- Harmony prefixes/postfixes on a small set of game methods (dialogue flow, sale completion, customer dismissal, day transitions) — 28 patch attributes in total.
 - Reads and writes game state through public game APIs (`PlayerStore`, `ModHelper`, `EmporiumEntry`).
 - Persists progress through the game's own save-data API (`PlayerStore.modData`).
 - One `PlayerPrefs` boolean key (`witch_visitors.debug_keys`) toggles optional debug hotkeys in the mod's own settings section.
@@ -62,7 +62,7 @@ No sockets, no HTTP, no child processes, no native injection, no writes outside 
 
 ## 6. Build reproducibility
 
-- .NET SDK 11, target `netstandard2.1`, `dotnet build -c Release`.
+- .NET SDK 11 (`11.0.100`), target `netstandard2.1`, `dotnet build -c Release`.
 - Build produces the DLL listed above; no post-build binary modification or packing.
 - See [README.md](README.md) for build instructions.
 
@@ -75,7 +75,7 @@ The original Workshop item was removed as harmful content in December 2025 and t
 # 附：中文摘要
 
 - 单机内容模组，游戏自带 Harmony 加载器打补丁；上传包没有可执行文件、脚本、下载器或第三方 DLL。
-- 依赖全部为游戏自带程序集，`Private=false`，不随包分发。
-- 源码扫描确认：无网络、无进程、无注册表、无任意文件读写、无 P/Invoke、无加壳/混淆/反射加载外部文件。
+- 上传 82 个文件、约 5.7 MB；依赖全部为游戏自带程序集，`Private=false`，不随包分发。
+- 源码 29 个 C# 文件、9,555 行；扫描确认：无网络、无进程、无注册表、无任意文件读写、无 P/Invoke、无加壳/混淆/反射加载外部文件。
 - 进度只存游戏自己的 `PlayerStore.modData`；能力声明为空，不申请任何权限。
 - 源码、构建方式与文件哈希均公开，可完整复现。

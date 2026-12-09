@@ -395,11 +395,14 @@ namespace WitchVisitors
             d = StoryKit.ClientLine(d, "能量电池，和模组，也都可以。");
             d = StoryKit.ClientLine(d, "需，需要至少1200信用点的货物！");
             Requirement req = Requirement.Sell(N26, "build")
-                .TagsAny("MATERIAL", "power_source_item", "MODULE_TAG")
+                .Check(IsBuildMaterial)
                 .Value(1200)
                 .Lines("谢谢您，一点点总会攒够的。", "那，那我下次再来......", "太好了，这，这些就足够了！")
                 .Revisit("店长，1200信用点的材料，电池或者模组，不知道还要多少......");
-            return StoryKit.FinishRequirement(c, w, d, req, budget: 1500);
+            StoreClient finished = StoryKit.FinishRequirement(c, w, d, req, budget: 1500);
+            // 柜台高亮 Also 要认工具；Check 优先级最高，会接管 willAcceptItem，这里把工具补进购买标签列表。
+            finished.clientBuyingTagList.Add("TOOL");
+            return finished;
         }
 
         private static StoreClient Node27()
@@ -437,6 +440,20 @@ namespace WitchVisitors
             }
             // 只卖桶装水这一种空容器。
             store.AddDirectSellingItemToTable("water_jug");
+        }
+
+        /// <summary>
+        /// 26 号收建造材料：材料 / 能量电池 / 模组，以及工具（按物品类型 TOOL 判断，
+        /// 游戏里没有独立的 TOOL_TAG 标签）。与旧标签判断相比只多了工具一类。
+        /// </summary>
+        internal static bool IsBuildMaterial(GameItem item)
+        {
+            if (item == null)
+            {
+                return false;
+            }
+            return item.IsTag("MATERIAL") || item.IsTag("power_source_item") || item.IsTag("MODULE_TAG")
+                   || item.IsGameItemType("TOOL");
         }
 
         /// <summary>

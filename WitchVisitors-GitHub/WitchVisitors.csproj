@@ -7,10 +7,11 @@
     <RootNamespace>WitchVisitors</RootNamespace>
     <Nullable>disable</Nullable>
     <DebugType>none</DebugType>
+    <!-- 调试快捷键（F3–F7）；发布版构建时用 -p:DefineConstants= 关掉 -->
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
 
-    <!-- 游戏路径：默认按常见 Steam 安装位置，可用 -p:GameDir=... 覆盖 -->
-    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Probably Stolen</GameDir>
+    <!-- 游戏路径：可以用 -p:GameDir=... 覆盖 -->
+    <GameDir Condition="'$(GameDir)' == ''">E:\steam\steamapps\common\Probably Stolen</GameDir>
     <ManagedDir>$(GameDir)\Probably Stolen_Data\Managed</ManagedDir>
     <ModFolderName>WitchVisitors</ModFolderName>
   </PropertyGroup>
@@ -37,14 +38,14 @@
       <Private>false</Private>
     </Reference>
     <Reference Include="Unity.TextMeshPro">
-      <HintPath>$(ManagedDir)\Unity.TextMeshPro.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.UI">
-      <HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="0Harmony">
+    <HintPath>$(ManagedDir)\Unity.TextMeshPro.dll</HintPath>
+    <Private>false</Private>
+  </Reference>
+  <Reference Include="UnityEngine.UI">
+    <HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath>
+    <Private>false</Private>
+  </Reference>
+  <Reference Include="0Harmony">
       <HintPath>$(ManagedDir)\0Harmony.dll</HintPath>
       <Private>false</Private>
     </Reference>
@@ -57,7 +58,7 @@
     <ModBook Include="Books\*.json" />
   </ItemGroup>
 
-  <!-- 构建后自动安装到游戏 Mods 目录（不想要可删掉这个 Target） -->
+  <!-- 构建后自动装进游戏的 Mods\WitchVisitors -->
   <Target Name="InstallModToGame" AfterTargets="Build" Condition="Exists('$(GameDir)')">
     <PropertyGroup>
       <ModTargetDir>$(GameDir)\Mods\$(ModFolderName)</ModTargetDir>
@@ -68,7 +69,7 @@
     <Copy SourceFiles="@(ModItemTexture)" DestinationFolder="$(ModTargetDir)\Textures\Items" />
     <Copy SourceFiles="@(ModPaperTexture)" DestinationFolder="$(ModTargetDir)\Textures\Paper" />
     <Copy SourceFiles="@(ModBook)" DestinationFolder="$(ModTargetDir)\Books" />
-    <Message Importance="high" Text="Installed to $(ModTargetDir)" />
+    <Message Importance="high" Text="已安装到 $(ModTargetDir)" />
   </Target>
 
 </Project>

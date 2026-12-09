@@ -336,6 +336,17 @@ internal static void ShowStatus()
                     Schedule(StoryNodes.NodeBadEnd, Day + 1);
                     return;
                 }
+                if (node == StoryPart2.N21A || node == StoryPart2.N20A)
+                {
+                    // 【21.1】奈叶香 /【20.1】可可：未完成 → 两人轮流到店。
+                    // 奈叶香走完 → 次日可可；可可走完 → 三天后奈叶香（形成 3 天一轮的循环）。
+                    int other = node == StoryPart2.N21A ? StoryPart2.N20A : StoryPart2.N21A;
+                    int gap = node == StoryPart2.N21A ? 1 : 3;
+                    Schedule(other, Day + gap);
+                    StoryKit.Log("[剧情] 20/21 交替：" + StoryNodes.TitleOf(node) + " 未完成，"
+                        + gap + " 天后换 " + StoryNodes.TitleOf(other) + "。");
+                    return;
+                }
                 SetInt(requirement.KeyOf("count"), GetRequirementCount(requirement));
                 ScheduleRevisit(node, requirement.RevisitDays);
                 return;
@@ -351,6 +362,8 @@ internal static void ShowStatus()
 
         private static void AdvanceNode(int node)
         {
+            // 世界观一次性 NPC：11/12 完成后入池，14 完成后排期黑市打手次日必触发。
+            LoreNPCs.OnNodeCompleted(node);
             switch (node)
             {
                 case 1: ScheduleNext(node, 2); break;
@@ -463,11 +476,13 @@ internal static void ShowStatus()
                     break;
                 case StoryPart2.N21A:
                     ClearAlt();
+                    SetInt("pair_alt_visited", 0);
                     ScheduleIn(StoryPart2.N21B, 2);
                     break;
                 case StoryPart2.N20A:
                     // 20.1 完成：20.2，同时让 21.1 作废
                     ClearAlt();
+                    SetInt("pair_alt_visited", 0);
                     SetInt("block_211", 1);
                     Schedule(StoryPart2.N20B, Mathf.Max(Day + 2, StoryNodes.EarliestDay(StoryPart2.N20B)));
                     break;

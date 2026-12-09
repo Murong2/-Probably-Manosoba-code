@@ -1,0 +1,21 @@
+{
+  "id": "witch_photo_broken",
+  "title": "魔女的合影（残破）",
+  "background": "witch_photo_broken_page",
+  "width": 1038,
+  "height": 522,
+  "designWidth": 519,
+  "designHeight": 261,
+  "posX": 0,
+  "posY": 0,
+  "sounds": true,
+  "draggable": true,
+  "zoomable": true,
+  "chrome": [
+    { "type": "button", "id": "zoom", "action": "zoom", "sprite": "witch_ui_zoom", "x": 478.5, "y": 3.5, "w": 14, "h": 15 },
+    { "type": "button", "id": "close", "action": "close", "sprite": "witch_ui_close", "x": 502, "y": 2.5, "w": 14, "h": 15 }
+  ],
+  "pages": [
+    { "name": "合影", "elements": [] }
+  ]
+}
