@@ -1,0 +1,661 @@
+{
+ "id": "art_manual",
+ "title": "处刑装置组装手册",
+ "background": "art_manual_page",
+ "designWidth": 314,
+ "designHeight": 402,
+ "width": 628,
+ "height": 804,
+ "sounds": true,
+ "draggable": true,
+ "zoomable": true,
+ "chrome": [
+  {
+   "type": "button",
+   "id": "zoom",
+   "action": "zoom",
+   "x": 233,
+   "y": 7,
+   "w": 28,
+   "h": 30,
+   "sprite": "art_manual_zoom"
+  },
+  {
+   "type": "button",
+   "id": "close",
+   "action": "close",
+   "x": 280,
+   "y": 5,
+   "w": 28,
+   "h": 30,
+   "sprite": "art_manual_close"
+  },
+  {
+   "type": "button",
+   "id": "prev",
+   "action": "flip_left",
+   "x": 91,
+   "y": 358,
+   "w": 32,
+   "h": 32,
+   "sprite": "art_manual_prev"
+  },
+  {
+   "type": "button",
+   "id": "next",
+   "action": "flip_right",
+   "x": 195,
+   "y": 359,
+   "w": 28,
+   "h": 30,
+   "sprite": "art_manual_next"
+  }
+ ],
+ "pages": [
+  {
+   "name": "配件锻造",
+   "elements": [
+    {
+     "type": "text",
+     "x": 36,
+     "y": 22,
+     "w": 246,
+     "text": "配件锻造",
+     "style": "header",
+     "fontSize": 13.5,
+     "align": "center",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 48,
+     "w": 246,
+     "text": "处刑装置需要特定的配件，通过锻造器获得。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 63,
+     "w": 246,
+     "text": "1. 放入有电的能量电池和原材料。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 76,
+     "w": 246,
+     "text": "2. 按下「锻造」按钮，每锻造出一件配件扣 2 电。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 96,
+     "w": 246,
+     "text": "配方如下",
+     "style": "section",
+     "fontSize": 10.5,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 114,
+     "w": 246,
+     "text": "1 份矿石 或 2 份废金属　→　锋利刀具",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 128,
+     "w": 246,
+     "text": "2 份线缆　→　拘束配件",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 142,
+     "w": 246,
+     "text": "1 份韧棉织物　→　绳索",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 156,
+     "w": 246,
+     "text": "2 份木材　→　木制配件",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 170,
+     "w": 246,
+     "text": "1 份金属锭　→　金属配件",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 184,
+     "w": 246,
+     "text": "6 份 3D 打印材料　→　万用配件",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 198,
+     "w": 246,
+     "text": "3 份电子元件　→　智能模块",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "image",
+     "x": 30,
+     "y": 208,
+     "w": 244,
+     "h": 132,
+     "sprite": "art_manual_fig1",
+     "fit": "stretch"
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 368,
+     "w": 246,
+     "text": "— 1 —",
+     "style": "caption",
+     "fontSize": 7.5,
+     "align": "center",
+     "wrap": false
+    }
+   ]
+  },
+  {
+   "name": "装置搭建",
+   "elements": [
+    {
+     "type": "text",
+     "x": 36,
+     "y": 22,
+     "w": 246,
+     "text": "装置搭建",
+     "style": "header",
+     "fontSize": 13.5,
+     "align": "center",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 48,
+     "w": 246,
+     "text": "得到对应配件后，在机器里选择对应装置就能成功搭建。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 63,
+     "w": 246,
+     "text": "1. 放入有电的能量电池和配件，选好要做的装置。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 76,
+     "w": 246,
+     "text": "2. 过夜自动组装，每次结算扣 8 电量，",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 89,
+     "w": 246,
+     "text": "　　材料够做几件就出几件。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 104,
+     "w": 246,
+     "text": "配方如下",
+     "style": "section",
+     "fontSize": 10.5,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 120,
+     "w": 246,
+     "text": "锋利刀具 + 木制配件　→　断头台",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 134,
+     "w": 246,
+     "text": "绳索 + 木制配件　→　绞刑台",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 148,
+     "w": 246,
+     "text": "锋利刀具 + 金属配件　→　铁处女",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 162,
+     "w": 246,
+     "text": "绳索 + 智能模块　→　舞台玩偶装置",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 176,
+     "w": 246,
+     "text": "木制配件 + 木制配件　→　火刑柱",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 190,
+     "w": 246,
+     "text": "拘束配件 + 智能模块　→　电椅",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 204,
+     "w": 246,
+     "text": "木制配件 + 万用配件　→　十字架",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 218,
+     "w": 246,
+     "text": "拘束配件 + 木制配件　→　射靶装置",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 232,
+     "w": 246,
+     "text": "智能模块 + 万用配件　→　机枪装置",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 246,
+     "w": 246,
+     "text": "拘束配件 + 金属配件　→　巨大水缸",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 260,
+     "w": 246,
+     "text": "金属配件 + 万用配件　→　落石沙漏",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "image",
+     "x": 30,
+     "y": 268,
+     "w": 244,
+     "h": 58,
+     "sprite": "art_manual_fig2",
+     "fit": "stretch"
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 368,
+     "w": 246,
+     "text": "— 2 —",
+     "style": "caption",
+     "fontSize": 7.5,
+     "align": "center",
+     "wrap": false
+    }
+   ]
+  },
+  {
+   "name": "如何售出",
+   "elements": [
+    {
+     "type": "text",
+     "x": 36,
+     "y": 22,
+     "w": 246,
+     "text": "如何售出：",
+     "style": "header",
+     "fontSize": 13.5,
+     "align": "center",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 46,
+     "w": 246,
+     "text": "每件处刑装置有自己的标签。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 59,
+     "w": 246,
+     "text": "对于偶尔到访，或者打电话邀请的普通顾客来说，",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 72,
+     "w": 246,
+     "text": "每件处刑装置都没有区别，可以直接卖给他们。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 88,
+     "w": 246,
+     "text": "给特殊顾客打电话时，他们只会提出感兴趣的标签。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 101,
+     "w": 246,
+     "text": "你需要根据标签对应处刑装置，然后才能卖给他们。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 114,
+     "w": 246,
+     "text": "虽然有些麻烦，但特殊顾客愿意出三倍的价钱收购。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 132,
+     "w": 246,
+     "text": "标签预览：如果你觉得太麻烦，",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 145,
+     "w": 246,
+     "text": "不妨在访问完特殊顾客后，再仔细查看下面的内容。",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 165,
+     "w": 246,
+     "text": "断头台：快速进行，原始力量，实用性",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 179,
+     "w": 246,
+     "text": "绞刑台：缓慢进行，原始力量，实用性",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 193,
+     "w": 246,
+     "text": "舞台玩偶装置：快速进行，电气化，艺术化，量身定做",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 207,
+     "w": 246,
+     "text": "火刑柱：缓慢进行，原始力量，实用性",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 221,
+     "w": 246,
+     "text": "电椅：快速进行，电气化，实用性",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 235,
+     "w": 246,
+     "text": "十字架：请瞄准，艺术化",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 249,
+     "w": 246,
+     "text": "射靶装置：请瞄准，艺术化，量身定做",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 263,
+     "w": 246,
+     "text": "机枪装置：快速进行，请瞄准，实用性",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 277,
+     "w": 246,
+     "text": "巨大水缸：缓慢进行，艺术化，量身定做",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 291,
+     "w": 246,
+     "text": "落石沙漏：缓慢进行，原始力量，艺术化，量身定做",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 305,
+     "w": 246,
+     "text": "铁处女：缓慢进行，艺术化，量身定做",
+     "style": "body",
+     "fontSize": 9,
+     "align": "left",
+     "wrap": false
+    },
+    {
+     "type": "text",
+     "x": 36,
+     "y": 368,
+     "w": 246,
+     "text": "— 3 —",
+     "style": "caption",
+     "fontSize": 7.5,
+     "align": "center",
+     "wrap": false
+    }
+   ]
+  }
+ ]
+}

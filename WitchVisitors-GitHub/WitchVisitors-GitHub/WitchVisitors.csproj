@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>WitchVisitors</AssemblyName>
+    <RootNamespace>WitchVisitors</RootNamespace>
+    <Nullable>disable</Nullable>
+    <DebugType>none</DebugType>
+    <!-- 调试快捷键（F3–F7）；发布版构建时用 -p:DefineConstants= 关掉 -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+
+    <!-- 游戏路径：可以用 -p:GameDir=... 覆盖 -->
+    <GameDir Condition="'$(GameDir)' == ''">E:\steam\steamapps\common\Probably Stolen</GameDir>
+    <ManagedDir>$(GameDir)\Probably Stolen_Data\Managed</ManagedDir>
+    <ModFolderName>WitchVisitors</ModFolderName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(ManagedDir)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(ManagedDir)\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+    <HintPath>$(ManagedDir)\Unity.TextMeshPro.dll</HintPath>
+    <Private>false</Private>
+  </Reference>
+  <Reference Include="UnityEngine.UI">
+    <HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath>
+    <Private>false</Private>
+  </Reference>
+  <Reference Include="0Harmony">
+      <HintPath>$(ManagedDir)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ModTexture Include="Textures\*.png" />
+    <ModItemTexture Include="Textures\Items\*.png" />
+    <ModPaperTexture Include="Textures\Paper\*.png" />
+    <ModBook Include="Books\*.json" />
+  </ItemGroup>
+
+  <!-- 构建后自动装进游戏的 Mods\WitchVisitors -->
+  <Target Name="InstallModToGame" AfterTargets="Build" Condition="Exists('$(GameDir)')">
+    <PropertyGroup>
+      <ModTargetDir>$(GameDir)\Mods\$(ModFolderName)</ModTargetDir>
+    </PropertyGroup>
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModTargetDir)" />
+    <Copy SourceFiles="manifest.xml" DestinationFolder="$(ModTargetDir)" />
+    <Copy SourceFiles="@(ModTexture)" DestinationFolder="$(ModTargetDir)\Textures" />
+    <Copy SourceFiles="@(ModItemTexture)" DestinationFolder="$(ModTargetDir)\Textures\Items" />
+    <Copy SourceFiles="@(ModPaperTexture)" DestinationFolder="$(ModTargetDir)\Textures\Paper" />
+    <Copy SourceFiles="@(ModBook)" DestinationFolder="$(ModTargetDir)\Books" />
+    <Message Importance="high" Text="已安装到 $(ModTargetDir)" />
+  </Target>
+
+</Project>
