@@ -3,7 +3,7 @@
   <ID>witch_visitors</ID>
   <Name>可能是魔法少女</Name>
   <Author>MuR</Author>
-  <ModVersion>1.3.31</ModVersion>
+  <ModVersion>1.3.34</ModVersion>
   <Prerequisites />
   <Assemblies>
     <Assembly>WitchVisitors.dll</Assembly>

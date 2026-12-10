@@ -9,10 +9,10 @@ namespace WitchVisitors
     /// 流程（1.3.29 修订）：
     /// - 购买王尔德服务后，电话簿里出现「艺术联络人」；
     /// - 第一次拨通只说一段介绍，不召唤任何人，也不进冷却；
-    /// - 之后拨通：A 普通爱好者（什么都收，次日到访）/ B 艺术鉴赏家（有特殊要求，四日后到访，付三倍）/
+    /// - 之后拨通：A 普通爱好者（什么都收，次日到访）/ B 艺术鉴赏家（有特殊要求，三日后到访，付三倍）/
     ///   C 再考虑一下（直接挂断，不进冷却）；
-    /// - A、B 都会开始计算 4 天冷却；鉴赏家到店当天再把冷却压回 1 天，
-    ///   于是「接待完的第二天」才能再召唤下一位；
+    /// - A、B 都会开始计算 4 天冷却；鉴赏家第 4 天到访，当天电话还剩 1 天冷却，
+    ///   因此到访日早上无法再召唤，第 5 天冷却归零后可再拨；
     /// - 需求在玩家点 B 的那一刻就落档（art_demand_device/tags），到店时只读这一份快照。
     ///   以前是到店时才读「最后一次掷出来的需求」，玩家若在到店当天早上先打电话，
     ///   电话会重掷需求并覆盖存档，导致顾客报出的要求变成新一轮的标签（1.3.28 的 bug）。
@@ -37,11 +37,8 @@ namespace WitchVisitors
         /// <summary>召唤顾客后的电话冷却（天）。</summary>
         private const int CooldownDays = 4;
 
-        /// <summary>鉴赏家从点单到到访的天数（和冷却同长，避免到访当天电话已解锁）。</summary>
-        private const int SpecialArrivalDays = 4;
-
-        /// <summary>鉴赏家到店当天压回的剩余冷却：第二天才会解锁，当天不能再召唤。</summary>
-        private const int AfterVisitCooldownDays = 1;
+        /// <summary>鉴赏家从点单到到访的天数。开卷帘门时递减一次，故写 3 = 第 4 天到访。</summary>
+        private const int SpecialArrivalDays = 3;
 
         /// <summary>预约单列表：每单形如「到访日|装置|标签+标签」，鉴赏家到店时取走最早的一单。</summary>
         private const string KeyOffers = "art_offers";
@@ -297,6 +294,51 @@ namespace WitchVisitors
             return legacy;
         }
 
+        /// <summary>最早一张预约单的需求标签（下一位到访的鉴赏家）；没有预约单时返回 null。
+        /// 组装器界面的 ※ 用它标记「造出来就能交差」的装置。</summary>
+        internal static string[] AwaitedDemandTags()
+        {
+            string raw = ModHelper.GetModData(ModEntry.ModId, KeyOffers, "");
+            if (string.IsNullOrEmpty(raw))
+            {
+                return null;
+            }
+            string[] offers = raw.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+            int bestIndex = -1;
+            int bestDay = int.MaxValue;
+            for (int i = 0; i < offers.Length; i++)
+            {
+                string[] parts = offers[i].Split(new[] { '|' }, StringSplitOptions.None);
+                int day;
+                if (parts.Length < 3 || !int.TryParse(parts[0], out day))
+                {
+                    continue;
+                }
+                if (day < bestDay)
+                {
+                    bestDay = day;
+                    bestIndex = i;
+                }
+            }
+            if (bestIndex < 0)
+            {
+                return null;
+            }
+            string[] chosen = offers[bestIndex].Split(new[] { '|' }, StringSplitOptions.None);
+            return chosen[2].Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        /// <summary>最近一次落档的需求标签；从没落过档时返回空数组。</summary>
+        internal static string[] StoredDemandTags()
+        {
+            string raw = ModHelper.GetModData(ModEntry.ModId, KeyDemandTags, "");
+            if (string.IsNullOrEmpty(raw))
+            {
+                return new string[0];
+            }
+            return raw.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
         /// <summary>鉴赏家需求的中文描述（电话里 / 到访时用）。</summary>
         internal static string GetDemandText()
         {
@@ -311,23 +353,6 @@ namespace WitchVisitors
                 return "特别的艺术品";
             }
             return string.Join("、", tags.Select(ExpansionIds.DemandName));
-        }
-
-        /// <summary>鉴赏家到店时调用：把电话冷却压回 1 天，保证「接待完的第二天」才能再召唤。</summary>
-        internal static void OnSpecialClientCreated()
-        {
-            if (PlayerStore.Instance == null || PlayerStore.Instance.PhoneClientDict == null)
-            {
-                return;
-            }
-            StorePhoneClient phone;
-            if (!PlayerStore.Instance.PhoneClientDict.TryGetValue(Number, out phone) || phone == null)
-            {
-                return;
-            }
-            phone.phoneState = StorePhoneClient.PhoneState.Cooldown;
-            phone.currentCooldown = AfterVisitCooldownDays;
-            StoryKit.Log("[拓展] 鉴赏家到店，电话进入 " + AfterVisitCooldownDays + " 天冷却（次日可再召唤）。");
         }
 
         // ================================================================ 三倍结算特性

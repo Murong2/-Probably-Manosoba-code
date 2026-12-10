@@ -2,7 +2,7 @@
 
 **Item:** 可能是魔法少女 (WitchVisitors)
 **Game / AppID:** Probably Stolen — 4348910
-**Mod version audited:** 1.3.31
+**Mod version audited:** 1.3.34
 **Audit date:** 2026-12-10
 **Author:** MuR
 
@@ -14,7 +14,7 @@ A single-player content mod: custom characters, dialogue, items and UI panels, i
 
 ## 2. Files shipped in the Workshop upload
 
-- 82 files, 5,986,630 bytes (~5.7 MB): `manifest.xml`, `WitchVisitors.dll`, `Textures/**` (77 PNG), `Books/*.json` (3).
+- 82 files, 5,987,654 bytes (~5.7 MB): `manifest.xml`, `WitchVisitors.dll`, `Textures/**` (77 PNG), `Books/*.json` (3).
 - No `.exe`, `.bat`, `.ps1`, no DLL other than the one mod assembly, no archives, no obfuscated blobs.
 - The complete source and every uploaded file's SHA-256 are in this repository ([FILE_HASHES.sha256](FILE_HASHES.sha256)).
 
@@ -22,7 +22,7 @@ Key hashes (SHA-256):
 
 | File | Size (bytes) | SHA-256 |
 |---|---|---|
-| `WitchVisitors.dll` (v1.3.31) | 186,880 | `1df5f0a0f784b627a21ddfcb05a27416dfc525cc7ffdd38487037a70ae508548` |
+| `WitchVisitors.dll` (v1.3.34) | 187,904 | `276dbc07bc61305e38554323ccc7225930ee1f992636ecf98e15af5992fc1c90` |
 
 ## 3. Assembly dependencies (all provided by the game, none bundled)
 
@@ -36,7 +36,7 @@ All references are declared `Private=false` / `Copy Local=false`: no copies of t
 
 ## 4. Behavior audit — no network / process / registry / arbitrary file access
 
-Full source: 33 C# files, 10,900 lines. Automated scans for the following APIs returned **zero usages**:
+Full source: 33 C# files, 10,979 lines. Automated scans for the following APIs returned **zero usages**:
 
 `Process.Start`, `System.Diagnostics.Process`, `HttpClient`, `WebClient`, `WebRequest`, `Socket`, `TcpClient`, `UdpClient`, `Microsoft.Win32.Registry`, `DllImport`, `Marshal.*`, `Assembly.Load`, `Reflection.Emit`, `Environment.Exit`, `File.Write*`, `File.Delete`, `Directory.Delete`, `CreateSubKey`.
 
@@ -76,6 +76,6 @@ The original Workshop item was removed as harmful content in December 2025 and t
 
 - 单机内容模组，游戏自带 Harmony 加载器打补丁；上传包没有可执行文件、脚本、下载器或第三方 DLL。
 - 上传 82 个文件、约 5.7 MB；依赖全部为游戏自带程序集，`Private=false`，不随包分发。
-- 源码 33 个 C# 文件、10,900 行；扫描确认：无网络、无进程、无注册表、无任意文件读写、无 P/Invoke、无加壳/混淆/反射加载外部文件。
+- 源码 33 个 C# 文件、10,979 行；扫描确认：无网络、无进程、无注册表、无任意文件读写、无 P/Invoke、无加壳/混淆/反射加载外部文件。
 - 进度只存游戏自己的 `PlayerStore.modData`；能力声明为空，不申请任何权限。
 - 源码、构建方式与文件哈希均公开，可完整复现。

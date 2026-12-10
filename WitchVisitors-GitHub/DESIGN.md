@@ -642,6 +642,23 @@
 - **删掉游戏内描述**：`manifest.xml` 里的 `<Description>` 整段移除。`ModManifest.ParseManifestCore` 用 `root.Element("Description")?.Value?.Trim() ?? ""` 读，缺元素就是空字符串，所以游戏内（模组列表的详情页）不再显示长描述。工坊页面的描述是另一套元数据，在 `WitchVisitors_workshop/witch_visitors.vdf` 的 `description` 字段里，跟这个文件无关。
 - **更新上传不再碰工坊描述**：`update_workshop.ps1` 从来只读 vdf 里的版本号、只写 `changenote`，从不读写 `description`/`title`。为避免手滑，新增 0b 步「描述守护」：把 vdf 里的 `description` 取出来算 SHA-256，和 `witch_visitors.description.txt` + `witch_visitors.description.sha256` 快照比对，不一致就中止（确实要改描述时加 `-AllowDescriptionChange` 才会刷新快照），上传前还会再断言一次描述没被流程改动。
 
+## 1.3.34 — 「荐」标记替代 ※
+
+- 组装器列表里符合鉴赏家需求的装置前缀从 `※ ` 改成 `【荐】`（1.3.33 的 ※ 能正常渲染，但太小不显眼）。文字更宽，11 个按钮的排布不变。
+
+## 1.3.33 — 组装器列表显示配方 + 鉴赏家需求 ※
+
+- 选择界面的按钮文字从「断头台」改成「断头台（锋利刀具+木制配件）」：`ExpansionMachines.RecipeLabel()` 把 `AssemblyRecipe.Name` 和 `RecipeParts` 拼起来，同种配件写「木制配件×2」。
+- ※ 标记：`RecipeLabel(index, demand)` 在命中需求时加前缀。命中判定 `MatchesDemand(output, tags)` 直接用 `ExpansionIds.DemandPools` 反查——对需求的每个标签，`DemandPools[tag]` 必须包含这台装置的 identifier，等价于顾客 `Demand.Matches` 的 AND 语义。
+- 需求来源 `ExpansionMachines.PendingDemandTags()`：优先取最早一张预约单（`ExpansionPhone.AwaitedDemandTags()` 解析 `art_offers` 里到访日最小的那单）；预约单已被取走（顾客已在店/队伍里）时退回「最近一次落档」的 `art_demand_tags`。没有在等的顾客就返回 null，全部按钮不带 ※。
+- 刷新时机：按钮在组装器建成时创建，此时可能还没打电话；所以 `togglePicker` 每次展开都调 `refreshPicker()` 重设全部按钮文字，`MachineryButton.SetText` 会自己触发布局重算。
+
+## 1.3.32 — 鉴赏家到访日与电话冷却对齐
+
+- 1.3.29 把到访倒计时写成 4（`SpecialArrivalDays = 4`），但队列在「开卷帘门」时递减、电话冷却在「夜里」递减，两个 4 错开一天：第 5 天开门才到访，而电话第 4 天夜里就归零 → 到访当天早上显示「就绪」，能先打一通新单，随后到访的顾客又把冷却压成 1 天，把新单覆盖掉。
+- 现在 `SpecialArrivalDays = 3`（开卷帘门递减一次，等价「第 4 天到访」，与界面「三日后到访」一致）；到访当天早上冷却还剩 1 天，`PhoneState.Cooldown` 让 `CreateRequestDialog` 只走「确认需求 / 挂断」，夜里自然归零，第 5 天可以再拨。
+- 删除 `ExpansionPhone.OnSpecialClientCreated()` 整段与 `AfterVisitCooldownDays` 常量、`ExpansionClients.CreateSpecial()` 里的调用 —— 「到店当天把冷却压成 1 天」这个补丁不再需要。
+
 ## 1.3.31 — 议价台词按人物匹配
 
 - 1.3.29 的台词表按 `client.identifier` 精确查，但真实到访的 id 是 `witch_story_7_yuki`（剧情节点）、`witch_story_310_yuki`（第二阶段）、`witch_random_yuki`（随机顾客）、`witch_side_S5.1`（支线，id 里不含角色），没有一个是 `witch_yuki`，所以自定义台词一条都不会触发。
@@ -657,7 +674,7 @@
 ## 1.3.29 — BUG汇集修复（需求快照 + 冷却 4 天 + 议价台词）
 
 1. **要求「串号」**：冷却 3 天正好等于到访间隔，到访当天早上冷却就归零，玩家开店前再拨号会走 `CreateRequestDialog` → `RollDemand()` 把 `art_demand_tags` 重掷一遍，随后 `HandleFutureClientQueue` 建顾客时读到的就是这份新标签。改法：拨号时把需求写成「预约单」（ModData `art_offers`，`到访日|装置|标签+标签`，多条 `;` 分隔），到访时 `TakeDemandForArrival()` 按最早一单取用并删除；预约到访日按 `StoryProgress.Day + 4`（开店时是 MORNING 就再 +1）。
-2. **冷却 4 天**：`ExpansionPhone.CooldownDays = 4`、`SpecialArrivalDays = 4`；鉴赏家到店当天 `OnSpecialClientCreated()` 把电话冷却压成 1 天，接待完第二天就能再召唤。
+2. **冷却 4 天**：`ExpansionPhone.CooldownDays = 4`、`SpecialArrivalDays = 4`；鉴赏家到店当天 `OnSpecialClientCreated()` 把电话冷却压成 1 天，接待完第二天就能再召唤。（1.3.32 已改：`SpecialArrivalDays = 3`、删掉到店压冷却，见上节。）
 3. **无视要求**：原版 `StoreClient.IsClientBuyingThisItem` 对 `clientBuyingTagList` 是「任一命中即返回 true」且早于 `willAcceptItemPreference`，之前把 `special_art` 与需求标签都写进这张表，AND 过滤被短路。现在完全不写该表，只用 `willAcceptItem` 判定「类型是 `special_art` 且所有需求标签都在」。
 4. **鉴赏家当天不刷普通自然来访**：`ExpansionClients.SpecialClientToday()` 查当前顾客、`clientStack` 与未来队列（`days <= 1`）里有没有鉴赏家，有就跳过 `TryNaturalVisit()`。
 5. **议价台词自定义**：新增 `src/BargainLines.cs`（自动生成）+ `src/BargainReaction.cs`（Prefix `BargainUIManager.CreateClientDialog` / `AppendClientLine`，反射读私有实例字段 `trackedClient`、遍历以 `Lines` 结尾的私有静态台词表现取引用，命中了写过自定义台词的顾客就换成自定义台词）。台词数据来源是 `文本/议价台词模板.txt`（14 位魔女 × 10 类反应，格式见文件头），改完跑 `bash tools/convert_bargain_lines.sh` 重新生成 `src/BargainLines.cs`；空类别继续用原版。

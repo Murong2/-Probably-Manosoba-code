@@ -374,27 +374,43 @@ namespace WitchVisitors
             };
             choose(ReadSelectedIndex(machine));
 
+            // 面板是否展开要在按钮回调之前声明（闭包捕获）。
             bool pickerOpen = false;
-            Action togglePicker = () =>
-            {
-                pickerOpen = !pickerOpen;
-                pickerPanel.SetHidden(!pickerOpen);
-                window.Validate();
-            };
-            config.SetCallback(() => SafeInvoke("装置列表", togglePicker));
-
+            MachineryButton[] entries = new MachineryButton[AssemblyRecipes.Length];
             for (int i = 0; i < AssemblyRecipes.Length; i++)
             {
                 int index = i;
-                MachineryButton entry = new MachineryButton(AssemblyRecipes[i].Name, () => SafeInvoke("选择装置", () =>
+                entries[i] = new MachineryButton(RecipeLabel(index, null), () => SafeInvoke("选择装置", () =>
                 {
                     choose(index);
                     pickerOpen = false;
                     pickerPanel.SetHidden(true);
                     window.Validate();
                 }));
-                pickerStack.Add(entry);
+                pickerStack.Add(entries[i]);
             }
+
+            // 每次展开都重算 ※：需求在拨打 1208 点 B 时才落档，机器造好时可能还是空的。
+            Action refreshPicker = () =>
+            {
+                string[] demand = PendingDemandTags();
+                for (int i = 0; i < entries.Length; i++)
+                {
+                    entries[i].SetText(RecipeLabel(i, demand));
+                }
+            };
+
+            Action togglePicker = () =>
+            {
+                pickerOpen = !pickerOpen;
+                if (pickerOpen)
+                {
+                    refreshPicker();
+                }
+                pickerPanel.SetHidden(!pickerOpen);
+                window.Validate();
+            };
+            config.SetCallback(() => SafeInvoke("装置列表", togglePicker));
             pickerPanel.SetHidden(true);
 
             machine.mayActivateSlotItemFunc = (GameItem m, GameInventory _, SlotMarker _) => GeneralHelper.IsItemOwned(m);
@@ -425,6 +441,47 @@ namespace WitchVisitors
             PartName(recipe.A, out string a);
             PartName(recipe.B, out string b);
             return recipe.A == recipe.B ? a + " ×2" : a + " + " + b;
+        }
+
+        /// <summary>选择界面按钮文字：断头台（锋利刀具+木制配件）；命中鉴赏家需求时前缀【荐】。</summary>
+        private static string RecipeLabel(int index, string[] demand)
+        {
+            AssemblyRecipe recipe = AssemblyRecipes[index];
+            PartName(recipe.A, out string a);
+            PartName(recipe.B, out string b);
+            string parts = recipe.A == recipe.B ? a + "×2" : a + "+" + b;
+            string label = recipe.Name + "（" + parts + "）";
+            return MatchesDemand(recipe.Output, demand) ? "【荐】" + label : label;
+        }
+
+        /// <summary>这台装置的标签是否覆盖需求的全部标签（和 Demand.Matches 的 AND 语义一致）。</summary>
+        private static bool MatchesDemand(string output, string[] tags)
+        {
+            if (tags == null || tags.Length == 0)
+            {
+                return false;
+            }
+            for (int i = 0; i < tags.Length; i++)
+            {
+                string[] devices;
+                if (!ExpansionIds.DemandPools.TryGetValue(tags[i], out devices) || Array.IndexOf(devices, output) < 0)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>还没到访的鉴赏家要的那份标签；没有在等的顾客时返回 null。</summary>
+        private static string[] PendingDemandTags()
+        {
+            string[] pending = ExpansionPhone.AwaitedDemandTags();
+            if (pending != null)
+            {
+                return pending;
+            }
+            // 预约单已被到访的顾客取走：人在店里时仍按他这一份标 ※。
+            return ExpansionClients.SpecialClientToday() ? ExpansionPhone.StoredDemandTags() : null;
         }
 
         private static void PartName(string identifier, out string name)

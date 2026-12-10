@@ -92,14 +92,11 @@ namespace WitchVisitors
             client.AddBasicDialog();
             client.CompleteClientCreation();
             ModHelper.SetClientSource(client, ModEntry.ModId);
-
-            // 到店当天把电话冷却压回 1 天：接待完的第二天才能召唤下一位。
-            ExpansionPhone.OnSpecialClientCreated();
             return client;
         }
 
         /// <summary>今天是否有鉴赏家到访（正在接待 / 在队伍里 / 未来队列里今天到）。</summary>
-        private static bool SpecialClientToday()
+        internal static bool SpecialClientToday()
         {
             PlayerStore store = PlayerStore.Instance;
             if (store == null)
