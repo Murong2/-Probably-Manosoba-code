@@ -30,38 +30,38 @@ namespace WitchVisitors
                 return item;
             });
 
-            // ===== 通用配件（MATERIAL，2×2，价值 50） =====
-            RegisterPart(dir, ExpansionIds.PartBlade, "锋利刀具", "由寒光闪闪的刀具，长针和箭头等组成。", AudioHelper.InitBlade);
-            RegisterPart(dir, ExpansionIds.PartRestraint, "拘束配件", "由拘束带，皮带，金属扣等组成。", AudioHelper.InitTextile);
-            RegisterPart(dir, ExpansionIds.PartRope, "绳索", "它只是绳索而已。", AudioHelper.InitTextile);
-            RegisterPart(dir, ExpansionIds.PartWood, "木制配件", "由木料组成的通用零件。", AudioHelper.InitCartonBox);
-            RegisterPart(dir, ExpansionIds.PartMetal, "金属配件", "由金属组成的通用零件。", AudioHelper.InitSolidMetal);
-            RegisterPart(dir, ExpansionIds.PartSmart, "智能模块", "连处刑装置也要赋能科技。相比别的材料更高级一些。", AudioHelper.InitModule);
+            // ===== 通用配件（MATERIAL，2×2，价格按策划补丁） =====
+            RegisterPart(dir, ExpansionIds.PartBlade, "锋利刀具", "由寒光闪闪的刀具，长针和箭头等组成。", 20L, AudioHelper.InitBlade);
+            RegisterPart(dir, ExpansionIds.PartRestraint, "拘束配件", "由拘束带，皮带，金属扣等组成。", 20L, AudioHelper.InitTextile);
+            RegisterPart(dir, ExpansionIds.PartRope, "绳索", "它只是绳索而已。", 50L, AudioHelper.InitTextile);
+            RegisterPart(dir, ExpansionIds.PartWood, "木制配件", "由木料组成的通用零件。", 20L, AudioHelper.InitCartonBox);
+            RegisterPart(dir, ExpansionIds.PartMetal, "金属配件", "由金属组成的通用零件。", 50L, AudioHelper.InitSolidMetal);
+            RegisterPart(dir, ExpansionIds.PartSmart, "智能模块", "连处刑装置也要赋能科技。相比别的材料更高级一些。", 80L, AudioHelper.InitModule);
             RegisterPart(dir, ExpansionIds.PartUniversal, "万用配件",
-                "一些非常偏门的部位需要它，因为实在没别的可用。相比别的材料更高级一些。", AudioHelper.InitSmallModule);
+                "一些非常偏门的部位需要它，因为实在没别的可用。相比别的材料更高级一些。", 80L, AudioHelper.InitSmallModule);
 
             // ===== 11 台处刑装置（类型 special_art，各自带特征标签） =====
-            RegisterDevice(dir, ExpansionIds.DevGuillotine, "断头台", "可否感受到一丝恐惧？", 300L, 3, 3,
+            RegisterDevice(dir, ExpansionIds.DevGuillotine, "断头台", "可否感受到一丝恐惧？", 120L, 3, 3,
                 ExpansionIds.TagFast, ExpansionIds.TagBrute, ExpansionIds.TagPractical);
-            RegisterDevice(dir, ExpansionIds.DevGallows, "绞刑台", "能够封印魔法，所以死亡回溯不会发动了。", 300L, 3, 3,
+            RegisterDevice(dir, ExpansionIds.DevGallows, "绞刑台", "能够封印魔法，所以死亡回溯不会发动了。", 150L, 3, 3,
                 ExpansionIds.TagSlow, ExpansionIds.TagBrute, ExpansionIds.TagPractical);
-            RegisterDevice(dir, ExpansionIds.DevIronMaiden, "铁处女", "不会自己动起来，不会。", 300L, 3, 3,
+            RegisterDevice(dir, ExpansionIds.DevIronMaiden, "铁处女", "不会自己动起来，不会。", 150L, 3, 3,
                 ExpansionIds.TagSlow, ExpansionIds.TagArtistic, ExpansionIds.TagTailored);
-            RegisterDevice(dir, ExpansionIds.DevStageDoll, "舞台玩偶装置", "很精致的场景，丝线蠢蠢欲动。", 500L, 3, 3,
+            RegisterDevice(dir, ExpansionIds.DevStageDoll, "舞台玩偶装置", "很精致的场景，丝线蠢蠢欲动。", 250L, 3, 3,
                 ExpansionIds.TagFast, ExpansionIds.TagElectric, ExpansionIds.TagArtistic, ExpansionIds.TagTailored);
-            RegisterDevice(dir, ExpansionIds.DevPyre, "火刑柱", "“当然，非常古典的处理方案。”", 300L, 2, 3,
+            RegisterDevice(dir, ExpansionIds.DevPyre, "火刑柱", "“当然，非常古典的处理方案。”", 120L, 2, 3,
                 ExpansionIds.TagSlow, ExpansionIds.TagBrute, ExpansionIds.TagPractical);
-            RegisterDevice(dir, ExpansionIds.DevElectricChair, "电椅", "不淋水就使用会非常痛苦。", 300L, 3, 3,
+            RegisterDevice(dir, ExpansionIds.DevElectricChair, "电椅", "不淋水就使用会非常痛苦。", 200L, 3, 3,
                 ExpansionIds.TagFast, ExpansionIds.TagElectric, ExpansionIds.TagPractical);
-            RegisterDevice(dir, ExpansionIds.DevCross, "十字架", "只要把人绑在上面就好了，然后你想怎么做都可以。", 500L, 3, 3,
+            RegisterDevice(dir, ExpansionIds.DevCross, "十字架", "只要把人绑在上面就好了，然后你想怎么做都可以。", 200L, 3, 3,
                 ExpansionIds.TagAim, ExpansionIds.TagArtistic);
-            RegisterDevice(dir, ExpansionIds.DevTarget, "射靶装置", "箭头是爱心状的，但是它只会让你的心停跳。", 300L, 3, 3,
+            RegisterDevice(dir, ExpansionIds.DevTarget, "射靶装置", "箭头是爱心状的，但是它只会让你的心停跳。", 120L, 3, 3,
                 ExpansionIds.TagAim, ExpansionIds.TagArtistic, ExpansionIds.TagTailored);
-            RegisterDevice(dir, ExpansionIds.DevMg, "机枪装置", "砰砰砰，有人愿意给你挡枪吗？", 800L, 4, 2,
+            RegisterDevice(dir, ExpansionIds.DevMg, "机枪装置", "砰砰砰，有人愿意给你挡枪吗？", 300L, 4, 2,
                 ExpansionIds.TagFast, ExpansionIds.TagAim, ExpansionIds.TagPractical);
-            RegisterDevice(dir, ExpansionIds.DevVat, "巨大水缸", "这里的液体应该没有溶解功能才对......", 300L, 3, 3,
+            RegisterDevice(dir, ExpansionIds.DevVat, "巨大水缸", "这里的液体应该没有溶解功能才对......", 150L, 3, 3,
                 ExpansionIds.TagSlow, ExpansionIds.TagArtistic, ExpansionIds.TagTailored);
-            RegisterDevice(dir, ExpansionIds.DevHourglass, "落石沙漏", "不要两人同时使用。", 600L, 2, 3,
+            RegisterDevice(dir, ExpansionIds.DevHourglass, "落石沙漏", "不要两人同时使用。", 250L, 2, 3,
                 ExpansionIds.TagSlow, ExpansionIds.TagBrute, ExpansionIds.TagArtistic, ExpansionIds.TagTailored);
 
             // ===== 手册 / 纸条 / 机器 =====
@@ -89,10 +89,10 @@ namespace WitchVisitors
         }
 
         private static void RegisterPart(ModItemDirectory dir, string id, string name, string description,
-            Action<GameItem> sound)
+            long value, Action<GameItem> sound)
         {
             // 每种配件套用对应材质的拖拽音效，否则七种配件听起来都是机器金属声。
-            RegisterSimple(dir, id, name, description, 50L, id, sound, "MATERIAL", 2, 2);
+            RegisterSimple(dir, id, name, description, value, id, sound, "MATERIAL", 2, 2);
         }
 
         private static void RegisterDevice(ModItemDirectory dir, string id, string name, string description,

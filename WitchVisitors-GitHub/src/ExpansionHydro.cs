@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace WitchVisitors
@@ -11,9 +11,6 @@ namespace WitchVisitors
     internal static class ExpansionHydro
     {
         private static bool registered;
-
-        internal const string GrowthSpriteName = "art_wood_p";
-        internal const string RipeningSpriteName = "art_wood_p2";
 
         /// <summary>把植物定义注册进游戏（重复调用安全）。</summary>
         internal static void Init()

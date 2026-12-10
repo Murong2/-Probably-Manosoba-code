@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace WitchVisitors
 {
@@ -24,10 +24,6 @@ namespace WitchVisitors
         private const string UpperId = "lore_upper_citizen";
 
         // 池中只放非必触发的五个角色；黑市打手由 merc_due 独立排期。
-        private static readonly string[] PoolIds =
-        {
-            FanId, ThiefId, GossipId, RevId, UpperId
-        };
 
         private const string VisitedPrefix = "lore_npc_visited_";
         private const string PoolKey = "lore_npc_pool";

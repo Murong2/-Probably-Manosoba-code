@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -584,20 +584,6 @@ internal static void ShowStatus()
             Schedule(next, due);
         }
 
-        private static int DueFromDays(int node)
-        {
-            int day = Day + 1;
-            if (node >= 1 && node <= StoryNodes.NodeCount)
-            {
-                return Mathf.Max(day, StoryNodes.Days[node - 1]);
-            }
-            if (StoryPart2.Owns(node))
-            {
-                return Mathf.Max(day, StoryNodes.EarliestDay(node));
-            }
-            return day;
-        }
-
         private static void EndMain(bool keepSide = true)
         {
             SetInt(KeyNext, 0);
@@ -1149,11 +1135,6 @@ internal static void ShowStatus()
             EndMain(keepSide: false);
         }
 
-        internal static void FinishMainStory()
-        {
-            EndMain();
-        }
-
         /// <summary>调试：推进到下一个节点（忽略天数）。</summary>
 internal static void DebugAdvance()
         {
@@ -1256,11 +1237,6 @@ private static void SkipNode(int node)
                 default: value = 0; break;
             }
             return value >= min;
-        }
-
-        internal static void RevisitAfter(int node, int days)
-        {
-            ScheduleRevisit(node, days);
         }
 
         internal static string Branch23 { get { return GetString("branch23") ?? ""; } }

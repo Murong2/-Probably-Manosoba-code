@@ -6,17 +6,21 @@ namespace WitchVisitors
 {
     /// <summary>
     /// 处刑装置拓展：艺术联络人电话（号码 1208）。
-    /// 流程（1.3.13 按用户新稿重写）：
+    /// 流程（1.3.29 修订）：
     /// - 购买王尔德服务后，电话簿里出现「艺术联络人」；
     /// - 第一次拨通只说一段介绍，不召唤任何人，也不进冷却；
-    /// - 之后拨通：A 普通爱好者（什么都收，次日到访）/ B 艺术鉴赏家（有特殊要求，三日后到访，付三倍）/
+    /// - 之后拨通：A 普通爱好者（什么都收，次日到访）/ B 艺术鉴赏家（有特殊要求，四日后到访，付三倍）/
     ///   C 再考虑一下（直接挂断，不进冷却）；
-    /// - A、B 都会开始计算 3 天冷却，冷却期间拨通只能「确认顾客需求」或挂断，
-    ///   确认时回放上一轮登记的需求（A 就是「什么都要」）。
+    /// - A、B 都会开始计算 4 天冷却；鉴赏家到店当天再把冷却压回 1 天，
+    ///   于是「接待完的第二天」才能再召唤下一位；
+    /// - 需求在玩家点 B 的那一刻就落档（art_demand_device/tags），到店时只读这一份快照。
+    ///   以前是到店时才读「最后一次掷出来的需求」，玩家若在到店当天早上先打电话，
+    ///   电话会重掷需求并覆盖存档，导致顾客报出的要求变成新一轮的标签（1.3.28 的 bug）。
+    /// - 冷却期间拨通只能「确认顾客需求」或挂断，确认时回放这一份快照（A 就是「什么都要」）。
     /// </summary>
     internal static class ExpansionPhone
     {
-        private const string DialogFuncId = "ArtClients";
+        internal const string DialogFuncId = "ArtClients";
         internal const string TriplePayFeatureKey = "artTriplePay";
 
         /// <summary>电话簿里显示的名字。游戏用 locID 查 ClientName 表，模组表里没有这个键，
@@ -30,8 +34,19 @@ namespace WitchVisitors
         private const string KeyIntroDone = "art_phone_intro";
         private const string KeyLastChoice = "art_last_choice";
 
-        private const int CooldownDays = 3;
+        /// <summary>召唤顾客后的电话冷却（天）。</summary>
+        private const int CooldownDays = 4;
 
+        /// <summary>鉴赏家从点单到到访的天数（和冷却同长，避免到访当天电话已解锁）。</summary>
+        private const int SpecialArrivalDays = 4;
+
+        /// <summary>鉴赏家到店当天压回的剩余冷却：第二天才会解锁，当天不能再召唤。</summary>
+        private const int AfterVisitCooldownDays = 1;
+
+        /// <summary>预约单列表：每单形如「到访日|装置|标签+标签」，鉴赏家到店时取走最早的一单。</summary>
+        private const string KeyOffers = "art_offers";
+
+        /// <summary>点 B 时落档的需求快照（到店时只认这一份）。</summary>
         private const string KeyDemandDevice = "art_demand_device";
         private const string KeyDemandTags = "art_demand_tags";
 
@@ -49,9 +64,40 @@ namespace WitchVisitors
         /// <summary>OnEnable 调用：注册电话对话、三倍结算特性，并给老存档补上电话条目。</summary>
         internal static void Init()
         {
+            RegisterDialogs();
+            EnsurePhoneClient();
+        }
+
+        /// <summary>
+        /// 只做静态表注册（幂等）。这两张表不涉及本地化，所以可以在 OnEnable 立刻调用；
+        /// 以前整块注册被推迟到「第一次开店生成顾客」，导致读档后直接打开电话簿拨 1208 时
+        /// <c>PhoneClientList.DialogFuncs</c> 里还没有 "ArtClients"，电话会落到
+        /// <c>PhoneDialogList.BugDialog()</c>（「当你看到了这个，说明有bug」）。
+        /// </summary>
+        internal static void RegisterDialogs()
+        {
             PhoneClientList.DialogFuncs[DialogFuncId] = CreateDialog;
             ItemFeatureList.SpecialFeature[TriplePayFeatureKey] = CreateTriplePayFeature;
-            EnsurePhoneClient();
+        }
+
+        /// <summary>判断一个电话条目是不是「艺术联络人」（兼容老存档里 dialogFuncId 没写对/为空的情况）。</summary>
+        internal static bool IsOurClient(StorePhoneClient client)
+        {
+            if (client == null)
+            {
+                return false;
+            }
+            if (client.dialogFuncId == DialogFuncId)
+            {
+                return true;
+            }
+            if (PlayerStore.Instance == null || PlayerStore.Instance.PhoneClientDict == null)
+            {
+                return false;
+            }
+            StorePhoneClient stored;
+            return PlayerStore.Instance.PhoneClientDict.TryGetValue(Number, out stored)
+                && ReferenceEquals(stored, client);
         }
 
         /// <summary>保证电话簿里有我们的条目（购买服务后、读档后都调用）。</summary>
@@ -63,8 +109,13 @@ namespace WitchVisitors
             }
             if (PlayerStore.Instance.PhoneClientDict.ContainsKey(Number))
             {
-                // 老存档里存的是旧冷却（5 天），这里原地改成新值，不顺带重置正在走的冷却。
+                // 老存档里存的是旧冷却（3 天），这里原地改成新值，不顺带重置正在走的冷却。
                 StorePhoneClient existing = PlayerStore.Instance.PhoneClientDict[Number];
+                if (existing.dialogFuncId != DialogFuncId)
+                {
+                    // 旧条目可能带着空/错的功能名，拨号会落到 BugDialog，这里就地修好。
+                    existing.dialogFuncId = DialogFuncId;
+                }
                 if (existing.cooldownDuration != CooldownDays)
                 {
                     existing.cooldownDuration = CooldownDays;
@@ -94,18 +145,62 @@ namespace WitchVisitors
 
         // ================================================================ 需求
 
-        /// <summary>电话里随机生成鉴赏家的需求，返回给玩家看的中文描述。</summary>
-        internal static string RollDemand()
+        /// <summary>一份鉴赏家需求：从一台装置上掷出来的 1~2 个标签。</summary>
+        internal sealed class Demand
+        {
+            internal string Device = "";
+            internal string[] Tags = new string[0];
+
+            internal string Text
+            {
+                get
+                {
+                    if (Tags == null || Tags.Length == 0)
+                    {
+                        return "特别的艺术品";
+                    }
+                    return string.Join("、", Tags.Select(ExpansionIds.DemandName));
+                }
+            }
+
+            /// <summary>同时满足「special_art 类型 + 全部需求标签」才算收（AND）。</summary>
+            internal bool Matches(GameItem item)
+            {
+                if (item == null || !item.IsTag(ExpansionIds.SpecialArtType))
+                {
+                    return false;
+                }
+                if (Tags == null)
+                {
+                    return true;
+                }
+                for (int i = 0; i < Tags.Length; i++)
+                {
+                    if (!item.IsTag(Tags[i]))
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// 掷一份需求（只掷，不落档）。落档发生在玩家点 B 的时候，见 <see cref="CommitDemand"/>：
+        /// 落档之后再掷需求不会影响已经约好的那一位顾客。
+        /// </summary>
+        internal static Demand RollDemand()
         {
             // 先挑一台装置：从全部 11 台里随机，再从它的标签里取 1~2 个。
             string[] allDevices = ExpansionIds.DemandPools
                 .SelectMany(pair => pair.Value)
                 .Distinct()
                 .ToArray();
-            string device = allDevices[UnityEngine.Random.Range(0, allDevices.Length)];
+            Demand demand = new Demand();
+            demand.Device = allDevices[UnityEngine.Random.Range(0, allDevices.Length)];
 
             string[] deviceTags = ExpansionIds.DemandPools
-                .Where(pair => pair.Value.Contains(device))
+                .Where(pair => pair.Value.Contains(demand.Device))
                 .Select(pair => pair.Key)
                 .ToArray();
             if (deviceTags.Length == 0)
@@ -114,41 +209,125 @@ namespace WitchVisitors
             }
 
             int tagCount = deviceTags.Length <= 1 ? 1 : UnityEngine.Random.Range(1, 3);
-            string[] chosen = deviceTags
+            demand.Tags = deviceTags
                 .OrderBy(_ => UnityEngine.Random.value)
                 .Take(tagCount)
                 .ToArray();
-
-            ModHelper.SetModData(ModEntry.ModId, KeyDemandDevice, device);
-            ModHelper.SetModData(ModEntry.ModId, KeyDemandTags, string.Join(",", chosen));
-
-            return string.Join("、", chosen.Select(ExpansionIds.DemandName));
+            return demand;
         }
 
-        internal static string GetDemandDevice()
+        /// <summary>玩家点「艺术鉴赏家」时调用：把这份需求连同「预计到访日」登记成一张预约单。
+        /// 用预约单而不是单一变量，是因为电话冷却结束到开店之间存在一个空档（到访当天早上），
+        /// 玩家这时再点一次 B 会登记第二单，两单各按各的日期回放，不会互相覆盖。</summary>
+        internal static void CommitDemand(Demand demand)
         {
-            return ModHelper.GetModData(ModEntry.ModId, KeyDemandDevice, "");
-        }
-
-        internal static string[] GetDemandTags()
-        {
-            string raw = ModHelper.GetModData(ModEntry.ModId, KeyDemandTags, "");
-            if (string.IsNullOrEmpty(raw))
+            if (demand == null)
             {
-                return new string[0];
+                return;
             }
-            return raw.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            int day = StoryProgress.Day + SpecialArrivalDays;
+            if (PlayerStore.Instance != null && PlayerStore.Instance.storeState == PlayerStore.StoreState.MORNING)
+            {
+                // 和 PlayerStore.QueueFuturClient 的 MORNING 规则保持一致：早上下单多算一天。
+                day += 1;
+            }
+            string offer = day + "|" + (demand.Device ?? "") + "|" + string.Join("+", demand.Tags ?? new string[0]);
+            string raw = ModHelper.GetModData(ModEntry.ModId, KeyOffers, "");
+            ModHelper.SetModData(ModEntry.ModId, KeyOffers, string.IsNullOrEmpty(raw) ? offer : raw + ";" + offer);
+
+            // 电话里「确认顾客需求」显示最近登记的这一份。
+            ModHelper.SetModData(ModEntry.ModId, KeyDemandDevice, demand.Device ?? "");
+            ModHelper.SetModData(ModEntry.ModId, KeyDemandTags, string.Join(",", demand.Tags ?? new string[0]));
+        }
+
+        /// <summary>鉴赏家到店时取走最早的那张预约单（同时把它从列表里删掉）。</summary>
+        internal static Demand TakeDemandForArrival()
+        {
+            string raw = ModHelper.GetModData(ModEntry.ModId, KeyOffers, "");
+            if (!string.IsNullOrEmpty(raw))
+            {
+                string[] offers = raw.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                int bestIndex = -1;
+                int bestDay = int.MaxValue;
+                for (int i = 0; i < offers.Length; i++)
+                {
+                    string[] parts = offers[i].Split(new[] { '|' }, StringSplitOptions.None);
+                    int day;
+                    if (parts.Length < 3 || !int.TryParse(parts[0], out day))
+                    {
+                        continue;
+                    }
+                    if (day < bestDay)
+                    {
+                        bestDay = day;
+                        bestIndex = i;
+                    }
+                }
+                if (bestIndex >= 0)
+                {
+                    string[] parts = offers[bestIndex].Split(new[] { '|' }, StringSplitOptions.None);
+                    Demand demand = new Demand();
+                    demand.Device = parts[1];
+                    demand.Tags = parts[2].Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries);
+
+                    List<string> rest = offers.ToList();
+                    rest.RemoveAt(bestIndex);
+                    ModHelper.SetModData(ModEntry.ModId, KeyOffers, string.Join(";", rest));
+
+                    ModHelper.SetModData(ModEntry.ModId, KeyDemandDevice, demand.Device ?? "");
+                    ModHelper.SetModData(ModEntry.ModId, KeyDemandTags, string.Join(",", demand.Tags ?? new string[0]));
+                    StoryKit.Log("[拓展] 鉴赏家到店，取用预约单：第 " + bestDay + " 天，需求 = " + demand.Text);
+                    return demand;
+                }
+            }
+
+            // 老存档兜底：没有预约单，只剩旧版那份「最后一次掷出来的需求」。
+            string device = ModHelper.GetModData(ModEntry.ModId, KeyDemandDevice, "");
+            string rawTags = ModHelper.GetModData(ModEntry.ModId, KeyDemandTags, "");
+            string[] tags = string.IsNullOrEmpty(rawTags)
+                ? new string[0]
+                : rawTags.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            if (string.IsNullOrEmpty(device) && tags.Length == 0)
+            {
+                return null;
+            }
+            Demand legacy = new Demand();
+            legacy.Device = device ?? "";
+            legacy.Tags = tags;
+            return legacy;
         }
 
         /// <summary>鉴赏家需求的中文描述（电话里 / 到访时用）。</summary>
         internal static string GetDemandText()
         {
-            string[] tags = GetDemandTags();
+            string rawTags = ModHelper.GetModData(ModEntry.ModId, KeyDemandTags, "");
+            if (string.IsNullOrEmpty(rawTags))
+            {
+                return "特别的艺术品";
+            }
+            string[] tags = rawTags.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
             if (tags.Length == 0)
             {
                 return "特别的艺术品";
             }
             return string.Join("、", tags.Select(ExpansionIds.DemandName));
+        }
+
+        /// <summary>鉴赏家到店时调用：把电话冷却压回 1 天，保证「接待完的第二天」才能再召唤。</summary>
+        internal static void OnSpecialClientCreated()
+        {
+            if (PlayerStore.Instance == null || PlayerStore.Instance.PhoneClientDict == null)
+            {
+                return;
+            }
+            StorePhoneClient phone;
+            if (!PlayerStore.Instance.PhoneClientDict.TryGetValue(Number, out phone) || phone == null)
+            {
+                return;
+            }
+            phone.phoneState = StorePhoneClient.PhoneState.Cooldown;
+            phone.currentCooldown = AfterVisitCooldownDays;
+            StoryKit.Log("[拓展] 鉴赏家到店，电话进入 " + AfterVisitCooldownDays + " 天冷却（次日可再召唤）。");
         }
 
         // ================================================================ 三倍结算特性
@@ -159,8 +338,8 @@ namespace WitchVisitors
             feature.identifier = TriplePayFeatureKey;
             feature.category = "ART_TRIPLE_PAY";
             feature.valueStage = ItemFeature.ValueStage.Market;
-            feature.SetPublicDisplay(LocHelper.GetLocalizedDialogue("art_triple_pay"));
-            feature.SetActualDisplay(LocHelper.GetLocalizedDialogue("art_triple_pay"));
+            feature.SetPublicDisplay("特殊需求");
+            feature.SetActualDisplay("特殊需求");
             feature.isFeatureMatch = true;
             feature.SetPreExposedValueMod(200);
             return feature;
@@ -238,8 +417,9 @@ namespace WitchVisitors
             Dialogue head = new Dialogue();
             head.SetText(ContactName, "来看看吧。");
 
-            // 需求在搭对话时掷定并写进存档，B 的回答和冷却期「确认需求」都要读到同一份，不能重掷。
-            string demandText = RollDemand();
+            // 需求在这里掷一次给玩家看；真正落档是玩家点 B 的时候（CommitDemand），
+            // 这样之后再打开电话重掷需求，也不会把已经约好的那位顾客的要求改掉。
+            Demand demand = RollDemand();
 
             Dialogue choiceNormal = new Dialogue();
             choiceNormal.SetText(OptionTitle, "普通爱好者，什么都收，次日到访。");
@@ -270,7 +450,7 @@ namespace WitchVisitors
             head.AddChoice(DirectoryMaster.Item("$"), "", "", choiceSpecial, () =>
             {
                 choiceSpecial.NextDialogue()
-                    .SetText(ContactName, "他想要特征为「" + demandText + "」的货，价格都好说。")
+                    .SetText(ContactName, "他想要特征为「" + demand.Text + "」的货，价格都好说。")
                     .SetEndAction(() =>
                     {
                         if (phone != null)
@@ -278,8 +458,9 @@ namespace WitchVisitors
                             phone.UseService();
                         }
                         SetLastChoice("B");
-                        PlayerStore.Instance.QueueFuturClient(ExpansionIds.ClientSpecialId, 3);
-                        StoryKit.Log("[拓展] 电话：鉴赏家三日后到访，需求 = " + demandText);
+                        CommitDemand(demand);
+                        PlayerStore.Instance.QueueFuturClient(ExpansionIds.ClientSpecialId, SpecialArrivalDays);
+                        StoryKit.Log("[拓展] 电话：鉴赏家 " + SpecialArrivalDays + " 天后到访，需求 = " + demand.Text);
                         PhoneUIManager.Instance.OnPhoneDialogEnd();
                     });
             });
@@ -309,7 +490,7 @@ namespace WitchVisitors
             {
                 string last = LastChoice;
                 // 老存档可能只留下冷却状态没留下选项，这时按「有没有登记过需求」判断。
-                bool specialLast = last == "B" || (last != "A" && GetDemandTags().Length > 0);
+                bool specialLast = last == "B" || (last != "A" && GetDemandText() != "特别的艺术品");
                 string reply = specialLast
                     ? "他想要特征为「" + GetDemandText() + "」的货，价格都好说。"
                     : "顾客什么都要，就这样吧。";

@@ -117,11 +117,11 @@
   `TypeDisplayNamePatch`（Postfix `TypeHelper.GetTypeDisplayName`）显示成「魔女礼赠」——因为模组 CSV
   无法注入游戏的 Mechanic 本地化表。
 - 全部 `IMPORTANT_TAG`（不会被偷）。
-- 保险箱：`ContainerHelper.InitContainerItem(网格, item, allowedTags: ["WITCH_GIFT_TAG"])`，
-  内部 **10×10**（用户 m01682 确认选普通储藏区大小），只收礼赠道具。
+- 保险箱：`ContainerHelper.InitContainerItemIncludeContainer(网格, item)`（1.3.24 起**收所有道具**，连其它容器、机器都收，只排除原版 `machine_bay`；仍要求物品已拥有），
+  内部 **10×10**（用户 m01682 确认选普通储藏区大小）。
 - 保险箱外观 3×3：贴图右下角是透视侧面，格子中心透明，`SetSpriteAndShapeFromMod` 自动推导会缺角，
   所以随后用 `item.SetShape(new GridShapeBuilder().SetDataFill(3, 3))` 强制成完整 3×3 占格。
-  描述：「里面的东西绝对丢不了，只能放入【魔女礼赠】道具。」
+  描述：「里面的东西很重要，务必妥善保存。」
 - **只通过剧情获得**：不加入任何掉落表 / 顾客收购池 / 拾荒随机池；本版也没做调试获取键。
 - 跳过「预备魔女的合照」「魔女们的合照」（用户说忽略合照），以及 `像素小人`、`魔女合照` 素材。
 
@@ -512,16 +512,17 @@
 
 **道具（`src/ExpansionItems.cs`、`src/ExpansionIds.cs`）**
 - 木材 `art_wood`（MATERIAL，2×1，10）、小型树种 `art_small_tree`（SEED，1×1，30，`HydroponicHelper.InitSeedItem` 指向同名水培作物）、处刑装置组装手册 `art_manual`（DOCUMENT，2×3，50）、电话纸条 `art_phone_note`（DOCUMENT，点名 1208）。
-- 7 种通用配件（MATERIAL，2×2，50）：锋利刀具 / 拘束配件 / 绳索 / 木制配件 / 金属配件 / 智能模块 / 万用配件。
-- 11 台装置统一自创类型 `special_art`（中文名「特殊艺术品」），价值与占格照文档：断头台 300 3×3、绞刑台 300 3×3、铁处女 300 3×3、舞台玩偶装置 500 3×3、火刑柱 300 2×3、电椅 300 3×3、十字架 500 3×3、射靶装置 300 3×3、机枪装置 800 4×2、巨大水缸 300 3×3、落石沙漏 600 2×3；每台带 2–4 个特征标签（ART_SLOW/FAST/ELECTRIC/AIM/BRUTE/ARTISTIC/PRACTICAL/TAILORED）。
+- 7 种通用配件（MATERIAL，2×2）：锋利刀具 20 / 拘束配件 20 / 绳索 50 / 木制配件 20 / 金属配件 50 / 智能模块 80 / 万用配件 80（1.3.24 按 `文本/补丁.txt` 调价）。
+- 11 台装置统一自创类型 `special_art`（中文名「特殊艺术品」），价值与占格照 `文本/补丁.txt`：断头台 120 3×3、绞刑台 150 3×3、铁处女 150 3×3、舞台玩偶装置 250 3×3、火刑柱 120 2×3、电椅 200 3×3、十字架 200 3×3、射靶装置 120 3×3、机枪装置 300 4×2、巨大水缸 150 3×3、落石沙漏 250 2×3；每台带 2–4 个特征标签（ART_SLOW/FAST/ELECTRIC/AIM/BRUTE/ARTISTIC/PRACTICAL/TAILORED）。
 
 **锻造器 / 组装器（`src/ExpansionMachines.cs`）**
-- 均为 MACHINE、2×2、价值 300，各带独立电池槽（`MachineHelper.SetupBatterySlot`），只吃放进槽里的电池电量：**锻造器每锻造出一件配件消耗 5 电**（一次执行可连做多件，每件各扣 5 电）；**组装器过夜结算一次消耗 8 电**（材料够做几件就出几件，只扣一次）。
+- 均为 MACHINE、3×3、价值 300，各带独立电池槽（`MachineHelper.SetupBatterySlot`），只吃放进槽里的电池电量：**锻造器每锻造出一件配件消耗 2 电**（一次执行可连做多件，每件各扣 2 电）；**组装器过夜结算一次消耗 8 电**（材料够做几件就出几件，只扣一次）。
 - 耗电升级：把**电子元件**（`common_electronic`）拖到机器上即可升级，每级少耗 1 电、最多 4 级，最少 1 电；用电量记在 `ART_POWER_UPGRADE_INT` 标签里，读档保留（照原版冰箱/水循环系统的升级做法：`mayThisTargetItemFunc` / `canThisTargetItemFunc` / `onThisTargetItemFunc` 链式包裹，不破坏原版电子元件对其他机器的升级）。
 - 锻造器：放入多份不同原料时每条配方各自独立结算（1 矿石或 2 废金属→锋利刀具、2 线缆→拘束配件、1 韧棉→绳索、2 木材→木制配件、1 金属锭→金属配件、6 打印材料→万用配件、3 电子元件→智能模块）。控制栏只有「锻造」按钮和一行状态提示；电量不足或没有可做原料时按钮不变色、状态行给出原因。
 - 组装器：控制栏「选择装置」按钮就地展开/收起窗口内的「装置列表」面板（`MachineHelper.Panel` 里的 11 个 `MachineryButton`，不再用 CustomUI 弹窗）；目标写进 `ART_SELECTED_DEVICE` 标签，读档保留。状态行显示「过夜可组装 N 件（每夜 X 电）」，跨天时自动结算。
 - 两台机器产出槽用 `mayInventoryAddItemFunc` 锁死（与熔炉同做法，`LockOutput`/`AddToOutput`/`CanAcceptOutput`），玩家不能把东西塞进产出区；容量：锻造器输入与产出 9×6，组装器输入与产出 8×4。
 - 修掉一个会波及原版的 bug：这些升级/操作委托是**单播**委托，直接 `Delegate.Combine` 后调用只会取最后一个委托的返回值，会让原版「电子元件能否升级冰箱」的判定变成 false。现改为保存原委托再自行组合。
+- **镂空贴图的点击区域（`src/ItemClickArea.cs`，1.3.24）**：原版 `GameItemElement` 给底图开了 alpha 命中测试（`background.image.alphaHitTestMinimumThreshold = 1e-5`，`GameItemElement.cs:106`），组装器中间完全透明的部分不响应 `EventSystem.RaycastAll`，点中间选不中、也拖不进去。补丁挂在 `GameItemElement.ValidateSelect` 的 Postfix 上：轮廓是实心矩形且贴图不超出占格时把阈值改成 0（整块区域可点），`art_` 前缀的自有道具一律放开；轮廓本身镂空的原版物品保持 1e-5，避免可点区域溢到相邻格子抢点击。
 
 **水培与木材来源（`src/ExpansionHydro.cs`、`src/ExpansionLoot.cs`、`src/HarmonyPatches.cs`）**
 - 作物 `art_small_tree`：工作量 28、收 4 份木材、养分 250/75/30、污染物 1.01、每周期耗水 100、不返种；生长中贴图由 `HydroponicSpritePatch` 用模组内 `art_wood_p` 顶替（游戏水培机只从原版图集取 `{harvestId}_p`）。
@@ -529,9 +530,9 @@
 - 树种：退休农夫每次来访固定多摆 2 份（`FarmerSeedPatch` 在 `CreateRetiredFarmer` 的对话结束动作后链式追加）。
 
 **电话顾客（1208「艺术品顾客」）（`src/ExpansionPhone.cs`、`src/ExpansionClients.cs`）**
-- 购买服务后出现在电话簿（`dialedBefore = true`），二选一互斥：普通顾客次日来访、特殊顾客三天后到访，使用后进入 5 天冷却（`StorePhoneClient.UseService`）。
+- 购买服务后出现在电话簿（`dialedBefore = true`），二选一互斥：普通顾客次日来访（之后 3 天冷却）、特殊顾客四天后到访（到访当天冷却压成 1 天，接待完第二天就能再召唤，1.3.29 起）。
 - NPCE1 艺术爱好者 `witch_art_normal`：上限预算 550 + 天数×3，收所有 `special_art`，原价；另有每日 10% 自然来访、触发后 3 天锁（`art_natural_day`），与电话召唤互不冲突。
-- NPCE2 艺术鉴赏家 `witch_art_special`：预算固定 2400、三倍结算（`ItemFeatureList.SpecialFeature["artTriplePay"]`，`ClientTemporary` + `ValueStage.Market` + `SetPreExposedValueMod(200)`）；拨通电话时先随机挑 1 台装置，再从它的标签里随机取 1–2 个写进 `art_demand_tags`，到访时 `willAcceptItem` 用 AND 校验这些标签（`clientBuyingTagList` 只用于界面筛选）。
+- NPCE2 艺术鉴赏家 `witch_art_special`：初始预算 900 信用点（`ExpansionClients.SpecialBaseBudget`，`client.SetBudget` 内部会再叠加天赋/背书/店铺吸引力等原版预算增益，1.3.24 起不再固定 2400）、三倍结算（`ItemFeatureList.SpecialFeature["artTriplePay"]`，`ClientTemporary` + `ValueStage.Market` + `SetPreExposedValueMod(200)`）；拨通电话时先随机挑 1 台装置、再从它的标签里随机取 1–2 个，作为「预约单」写进 ModData `art_offers`（`到访日|装置|标签+标签`），到访时按天取用，`willAcceptItem` 用 AND 校验；**不写 `clientBuyingTagList`** —— 原版 `StoreClient.IsClientBuyingThisItem` 对该表是「任一命中即收」，写了会把 AND 短路成「只要是特殊艺术品就收」。
 
 **手册（`Books/art_manual.json` + `Textures/Paper/art_manual_*.png`）**
 - 游戏自带指南页是整张带文字插画，无法只换文字，因此走 PaperUI 纸书：背景取原版 `notebook_manual` 空白活页纸（314×402，从 `sharedassets1.assets` 提取）。
@@ -640,3 +641,57 @@
 - **名字统一成「可能是魔法少女」**：`manifest.xml` 的 `<Name>`、工坊 vdf 的 `title`、DESIGN.md 标题、`ModEntry.cs` 注释全部改成「可能是魔法少女」；README 早就是这个名字。
 - **删掉游戏内描述**：`manifest.xml` 里的 `<Description>` 整段移除。`ModManifest.ParseManifestCore` 用 `root.Element("Description")?.Value?.Trim() ?? ""` 读，缺元素就是空字符串，所以游戏内（模组列表的详情页）不再显示长描述。工坊页面的描述是另一套元数据，在 `WitchVisitors_workshop/witch_visitors.vdf` 的 `description` 字段里，跟这个文件无关。
 - **更新上传不再碰工坊描述**：`update_workshop.ps1` 从来只读 vdf 里的版本号、只写 `changenote`，从不读写 `description`/`title`。为避免手滑，新增 0b 步「描述守护」：把 vdf 里的 `description` 取出来算 SHA-256，和 `witch_visitors.description.txt` + `witch_visitors.description.sha256` 快照比对，不一致就中止（确实要改描述时加 `-AllowDescriptionChange` 才会刷新快照），上传前还会再断言一次描述没被流程改动。
+
+## 1.3.31 — 议价台词按人物匹配
+
+- 1.3.29 的台词表按 `client.identifier` 精确查，但真实到访的 id 是 `witch_story_7_yuki`（剧情节点）、`witch_story_310_yuki`（第二阶段）、`witch_random_yuki`（随机顾客）、`witch_side_S5.1`（支线，id 里不含角色），没有一个是 `witch_yuki`，所以自定义台词一条都不会触发。
+- `BargainReaction` 新增 `KeyOf(client)`：先按 `displayName` 在 `WitchRoster.All` 里反查人物（剧情/随机/支线创建 client 时都会写 `witch.DisplayName`），查不到再用 `identifier` 最后一段兜底（`witch_story_7_yuki` → `yuki`）。命中后仍用 `witch_<角色>` 查 `BargainLines`。
+- 模板与 `BargainLines.cs` 均未改动，14 位魔女在剧情节点、随机顾客、随机支线、第二阶段剧情里的议价反应都用各自那一份；特殊顾客（`witch_art_normal` / `witch_art_special`）显示名不在名册里，保持原版。
+
+## 1.3.30 — 月代雪随机到访改全收 + 预算随天数
+
+- **台词**：`RandomContent.cs` 的 `Global14` 里月代雪改成三句「店长，别来无恙。」「什么都可以，鱼卵更好。」「原因？个人爱好。」。
+- **收购范围**：`Roe = true` 换成 `Tags = new[] { "ALL_TYPE" }` —— 原版 `StoreClient.IsClientBuyingThisItem` 对 `clientBuyingTagList.Contains("ALL_TYPE")` 直接 `true`（但仍受 `IsClientRefusingItem` 的 `NOT_FOR_RESALE`/违禁品/化学品纯度等原版过滤）。鱼卵专用的 `Roe` 字段、`RoeIds`、`FindRoeItems` 已删除（全工程再无引用）。
+- **预算**：`CustomerDef` 新增 `BudgetPerDay`（最终预算 = `Budget + 天数 × BudgetPerDay`，0 = 不增长）；月代雪 `Budget = 400, BudgetPerDay = 8`，第 N 天为 `400 + 8N`。其他顾客 `BudgetPerDay` 默认 0，行为不变。
+
+## 1.3.29 — BUG汇集修复（需求快照 + 冷却 4 天 + 议价台词）
+
+1. **要求「串号」**：冷却 3 天正好等于到访间隔，到访当天早上冷却就归零，玩家开店前再拨号会走 `CreateRequestDialog` → `RollDemand()` 把 `art_demand_tags` 重掷一遍，随后 `HandleFutureClientQueue` 建顾客时读到的就是这份新标签。改法：拨号时把需求写成「预约单」（ModData `art_offers`，`到访日|装置|标签+标签`，多条 `;` 分隔），到访时 `TakeDemandForArrival()` 按最早一单取用并删除；预约到访日按 `StoryProgress.Day + 4`（开店时是 MORNING 就再 +1）。
+2. **冷却 4 天**：`ExpansionPhone.CooldownDays = 4`、`SpecialArrivalDays = 4`；鉴赏家到店当天 `OnSpecialClientCreated()` 把电话冷却压成 1 天，接待完第二天就能再召唤。
+3. **无视要求**：原版 `StoreClient.IsClientBuyingThisItem` 对 `clientBuyingTagList` 是「任一命中即返回 true」且早于 `willAcceptItemPreference`，之前把 `special_art` 与需求标签都写进这张表，AND 过滤被短路。现在完全不写该表，只用 `willAcceptItem` 判定「类型是 `special_art` 且所有需求标签都在」。
+4. **鉴赏家当天不刷普通自然来访**：`ExpansionClients.SpecialClientToday()` 查当前顾客、`clientStack` 与未来队列（`days <= 1`）里有没有鉴赏家，有就跳过 `TryNaturalVisit()`。
+5. **议价台词自定义**：新增 `src/BargainLines.cs`（自动生成）+ `src/BargainReaction.cs`（Prefix `BargainUIManager.CreateClientDialog` / `AppendClientLine`，反射读私有实例字段 `trackedClient`、遍历以 `Lines` 结尾的私有静态台词表现取引用，命中了写过自定义台词的顾客就换成自定义台词）。台词数据来源是 `文本/议价台词模板.txt`（14 位魔女 × 10 类反应，格式见文件头），改完跑 `bash tools/convert_bargain_lines.sh` 重新生成 `src/BargainLines.cs`；空类别继续用原版。
+
+## 1.3.28 — 组装器输入/输出扩为 9×6
+
+1. `CreateAssembler()` 的两个 `GameGridInventory` 从 `(8, 4)` 改成 `(9, 6)`，与锻造器一致；面板宽度随格子数自动变化，不用改布局代码。
+2. 配方消耗、过夜结算、电量判定都按格子内容遍历，扩容不影响原有逻辑。
+
+## 1.3.27 — 特殊顾客加价文本改为「特殊需求」
+
+1. 三倍结算特性的显示文本原来传的是本地化键 `art_triple_pay`，但模组没有本地化表，`LocHelper.GetLocalizedDialogue` 找不到这个键，界面上就露出一串英文（键名）。
+2. 改成直接写字面量「特殊需求」：`CreateTriplePayFeature` 里的 `SetPublicDisplay` / `SetActualDisplay`（这两者就是原样存字符串，不做本地化）。
+3. `feature.identifier` 仍保留 `artTriplePay`（用于结算时按 identifier 判定，属于内部键，不显示）。
+
+## 1.3.26 — 艺术联络人电话 BugDialog 修复
+
+1. **现象**：拨 1208 只显示「当你看到了这个，说明有bug」。
+2. **触发路径**：原版 `StorePhoneClient.GetCallDialog()` 在 `PhoneClientList.DialogFuncs` 里查不到 `dialogFuncId` 就返回 `PhoneDialogList.BugDialog()`；我们的 `DialogFuncs["ArtClients"]` 原来只在 `ModEntry.EnsureExpansionReady()`（第一次开店生成顾客）里注册，读档后立刻拨号时表里还没有 → 落到 BugDialog。
+3. **修复**：`ExpansionPhone.RegisterDialogs()` 单独拆出（只写 `PhoneClientList.DialogFuncs` 与 `ItemFeatureList.SpecialFeature` 两张静态表，不碰本地化），在 `ModEntry.OnEnable` 就调用一次；`Init()` 里再幂等调用一次。
+4. **兜底**：新增 `src/PhoneDialogGuard.cs`（`PhoneDialogGuardPatch`，Prefix on `StorePhoneClient.GetCallDialog`）——只要是我们的号码，拨号前先补注册；老存档里 `dialogFuncId` 为空/写错的条目顺手改回 `"ArtClients"`。`EnsurePhoneClient()` 对已存在条目也做同样的校正。
+5. 注册本身幂等，`ModEntry.EnsureExpansionReady()` 里的 `ExpansionPhone.Init()` 保持不变。
+
+## 1.3.25 — 锻造器按钮只按一次
+
+1. **根因**：`RunForge` 成功时调用 `MachineHelper.OnMachineActioned(machine, null)`，原版方法第一行就 `foreach (moduleGrid.childItems)`，模块格传 `null` 直接 `NullReferenceException`。异常发生在 `MachineryButton.OnSelect → SelectableElement.Select` 的回调里，`SelectableElementHandler.OnEventRelease` 后面的 `Deselect()` / `Defocus()` 被跳过 → 按钮停在 `ButtonPressed` 外观；下一次点击因为 `isSelected` 仍为 true 走的是 `Deselect` 分支，只把外观弹回来，不触发回调，于是「第一次弹回、第二次才运行」。
+2. **修复**：锻造器与组装器都不再有模块格，去掉这两处 `OnMachineActioned(machine, null)` 调用（本机没有模块可联动，该调用本来就是空转）。
+3. **兜底**：新增 `ExpansionMachines.SafeInvoke(what, action)`，锻造按钮、机器 `onActivateSlotItemFunc`、组装器的「选择装置」按钮及其列表项全部包一层 try/catch，今后回调里再抛异常也只会写日志，不会把按钮卡在按下状态。
+4. 与原版搅拌机（`MachineBlender`：`MachineryButton` 的 `SetCallback` 直接干活、不改界面布局）保持一致：回调内不再做任何会重建界面的调用。
+
+## 1.3.24 — 价格补丁 + 特殊顾客预算 + 镂空处可点击
+
+1. **特殊顾客初始预算 900**：`ExpansionClients.cs` 的 `SpecialBaseBudget` 从 2400 改成 900，仍用 `client.SetBudget(...)`，所以照样吃原版预算增益（评论家天赋 +25%、可靠供应商 +50%、上级背书每级 +25%、店铺吸引力等）。
+2. **价格按 `文本/补丁.txt` 调整**：7 种配件 20/20/50/20/50/80/80；11 台装置 120/150/150/250/120/200/200/120/300/150/250，占格与特征标签与补丁一致（巨大水缸在补丁里只写「艺术化、量身定做」，代码仍保留「缓慢进行」，若要去掉需再确认）。
+3. **镂空处可点击**：新增 `src/ItemClickArea.cs`（`ItemSolidClickAreaPatch`），把实心轮廓自家道具的 `alphaHitTestMinimumThreshold` 归零，组装器中间透明区域也能选中、拖起、拖入材料；原版镂空 shape 的物品不受影响。
+4. 锻造器单件耗电由 5 降为 2（`ForgePowerPerCraft`），组装器仍每次过夜 8 电。
+5. **保险箱收所有道具**：`WitchItems.CreateSafe` 从「只收 `WITCH_GIFT_TAG` / `JAIL_ITEM_TAG`」改成 `ContainerHelper.InitContainerItemIncludeContainer`，普通原版物资、配件、装置、其它容器与机器都能放进去（只排除 `machine_bay`，且仍要求物品已拥有）。老存档里的保险箱读档时按目录工厂重建，委托自动换成新规则，不用迁移。

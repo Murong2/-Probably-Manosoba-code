@@ -1,4 +1,4 @@
-namespace WitchVisitors
+﻿namespace WitchVisitors
 {
     /// <summary>
     /// 处刑装置拓展玩法的全部 ID 常量。
@@ -97,7 +97,6 @@ namespace WitchVisitors
 
         // ===== 电话 / 服务 =====
         internal const string PhoneNumber = "1208";
-        internal const string PhoneName = "艺术品顾客";
         internal const string ServiceId = "execution_art";   // 王尔德服务里的解锁项
 
         // NPCE2 特殊顾客的需求标签与对应装置（同一标签下任选，多标签必须同时满足 = AND）

@@ -16,8 +16,9 @@ namespace WitchVisitors
             internal StoreClient.ClientIntent Intent;
             internal string[] Tags;
             internal bool BlackMarketThief;
-            internal bool Roe;
             internal int Budget;
+            /// <summary>预算随天数增长：最终预算 = Budget + 天数 × BudgetPerDay（0 = 不增长）。</summary>
+            internal int BudgetPerDay;
             internal string[] Lines;
             internal string[] ExcludeIds;
             internal bool NoContraband;
@@ -186,8 +187,8 @@ namespace WitchVisitors
             new CustomerDef { Owner = "noa", Intent = StoreClient.ClientIntent.SELL, Tags = new[] { "TOOL", "MATERIAL" }, NoContraband = true,
                 ExcludeIds = NoaExcludeIds,
                 Lines = new[] { "这些东西暂时用不上，所以希罗拜托诺亚来卖掉~" } },
-            new CustomerDef { Owner = "yuki", Intent = StoreClient.ClientIntent.BUY, Roe = true, Budget = 400,
-                Lines = new[] { "有鱼卵吗。", "......原因？个人爱好。" } },
+            new CustomerDef { Owner = "yuki", Intent = StoreClient.ClientIntent.BUY, Tags = new[] { "ALL_TYPE" }, Budget = 400, BudgetPerDay = 8,
+                Lines = new[] { "店长，别来无恙。", "什么都可以，鱼卵更好。", "原因？个人爱好。" } },
             new CustomerDef { Owner = "leia", Intent = StoreClient.ClientIntent.APPRAISAL_SERVICE, Appraisal = true,
                 Lines = new[] { "店长，看看这些。成色怎么样？" } },
             new CustomerDef { Owner = "coco", Intent = StoreClient.ClientIntent.SELL, Tags = new[] { "MODULE" }, NoContraband = true,
@@ -556,21 +557,19 @@ namespace WitchVisitors
                 return client;
             }
 
-            client.SetBudget(def.Budget > 0 ? def.Budget : UnityEngine.Random.Range(200, 400));
+            int budget = def.Budget > 0 ? def.Budget : UnityEngine.Random.Range(200, 400);
+            if (def.BudgetPerDay > 0 && day > 0)
+            {
+                budget += day * def.BudgetPerDay;
+            }
+            client.SetBudget(budget);
 
             if (def.WaterBuyer)
             {
                 client.willAcceptItem = StoryPart2.IsGoodWater;
             }
 
-            if (def.Roe)
-            {
-                foreach (string id in FindRoeItems())
-                {
-                    client.clientBuyingIdList.Add(id);
-                }
-            }
-            else if (def.Tags != null)
+            if (def.Tags != null)
             {
                 foreach (string tag in def.Tags)
                 {
@@ -653,12 +652,6 @@ namespace WitchVisitors
             return lines[UnityEngine.Random.Range(0, lines.Length)];
         }
 
-        private static readonly string[] RoeIds = { "graft_tilapia_roe", "gutter_tilapia_roe", "tilapia_roe", "sturgeon_roe" };
-
-        private static IEnumerable<string> FindRoeItems()
-        {
-            return RoeIds;
-        }
 
         /// <summary>
         /// 摆货不要在同一帧里一次摆 5 件（每件都会重建柜台布局、可能触发 GC）。
@@ -867,20 +860,6 @@ namespace WitchVisitors
                 return;
             }
             PendingPlacements.Enqueue(new Placement { Stolen = stolen, Spawn = factory });
-        }
-
-        /// <summary>往柜台摆最多 count 件赃物（节点 4 与随机出售顾客共用，避免一次摆太多卡死）。</summary>
-        internal static void StockStolen(int count)
-        {
-            if (PlayerStore.Instance == null)
-            {
-                return;
-            }
-            for (int i = 0; i < count; i++)
-            {
-                string id = RandomSellItemId(null);
-                QueuePlacement(id, stolen: true, debugReason: "赃物");
-            }
         }
 
         /// <summary>黑市惯偷的货单（原版 CreateThief 的那一套），随机取 count 件，开场摆出。</summary>
@@ -1410,11 +1389,6 @@ namespace WitchVisitors
                 return line;
             }
             return null;
-        }
-
-        internal static void ClearPendingCompletions()
-        {
-            PendingCompletions.Clear();
         }
 
         /// <summary>S5 完成后两天，希罗带第一批成果来（随机一种）。</summary>

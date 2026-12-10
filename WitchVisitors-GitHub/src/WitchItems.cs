@@ -179,8 +179,9 @@ namespace WitchVisitors
 
             item.SetContentWindow(window);
 
-            // 只有【魔女礼赠】与【监牢之物】能放进保险箱
-            ContainerHelper.InitContainerItem(inventory, item, new List<string> { GiftTag, JailItems.JailTag });
+            // 1.3.24 起保险箱收所有道具：用原版「连容器、机器也收」的变体，
+            // 只排除 machine_bay（店铺机器舱，原版自己也禁）。仍要求物品已拥有。
+            ContainerHelper.InitContainerItemIncludeContainer(inventory, item);
             item.SetGameItemType("STORAGE");
             item.SetGameItemType("NOT_FOR_RESALE");
             item.EnableTag("IMPORTANT_TAG");

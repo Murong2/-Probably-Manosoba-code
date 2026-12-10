@@ -107,29 +107,6 @@ namespace WitchVisitors
             return Mathf.Clamp(machine.GetTagReadonly(PowerUpgradeTag).GetInt(), 0, MaxPowerUpgrade);
         }
 
-        internal static bool IsArtMachine(GameItem item)
-        {
-            return item != null && (item.identifier == ExpansionIds.ForgeId || item.identifier == ExpansionIds.AssemblerId);
-        }
-
-        /// <summary>这次执行要扣多少电（锻造器固定 2、组装器 8 起，靠升级降）。给工具提示用。</summary>
-        internal static int DisplayPowerCost(GameItem item)
-        {
-            if (item == null)
-            {
-                return 0;
-            }
-            if (item.identifier == ExpansionIds.ForgeId)
-            {
-                return ForgePowerPerCraft;
-            }
-            if (item.identifier == ExpansionIds.AssemblerId)
-            {
-                return AssemblerCost(item);
-            }
-            return 0;
-        }
-
         /// <summary>只有组装器能靠电子元件降耗；锻造器耗电固定 2，输入槽本来就能放电子元件。</summary>
         internal static bool IsUpgradable(GameItem machine)
         {
@@ -215,9 +192,9 @@ namespace WitchVisitors
             input.mayInventoryAddItemFunc = (GameItem item, GameInventory _) => IsForgeInput(item.identifier);
             LockOutput(output);
 
-            button.SetCallback(() => RunForge(machine, power, input, output));
+            button.SetCallback(() => SafeInvoke("锻造器按钮", () => RunForge(machine, power, input, output)));
             machine.onActivateSlotItemFunc = (GameItem m, GameInventory _, SlotMarker _) =>
-                RunForge(m, power, input, output);
+                SafeInvoke("锻造器启动", () => RunForge(m, power, input, output));
             machine.mayActivateSlotItemFunc = (GameItem m, GameInventory _, SlotMarker _) => GeneralHelper.IsItemOwned(m);
             string lastStatus = null;
             machine.onOneSecondItemFunc = (GameItem _, GameInventory _, SlotMarker _) =>
@@ -338,7 +315,10 @@ namespace WitchVisitors
             }
             if (crafted > 0)
             {
-                MachineHelper.OnMachineActioned(machine, null);
+                // 原版 MachineHelper.OnMachineActioned 要求第二参数（模块格）非空，
+                // 本机没有模块格，传 null 会在 foreach (moduleGrid.childItems) 抛
+                // NullReferenceException，异常从按钮回调逃出、跳过后面的 Deselect/Defocus，
+                // 按钮就卡在「按下」外观。这里没有模块可联动，直接跳过。
                 PlayCraftSound();
             }
             StoryKit.Log("[拓展] 锻造器按下一次：产出 " + crafted + " 件。");
@@ -349,8 +329,8 @@ namespace WitchVisitors
         internal static GameItem CreateAssembler()
         {
             GameSlotInventory power = new GameSlotInventory();
-            GameGridInventory input = new GameGridInventory(8, 4);
-            GameGridInventory output = new GameGridInventory(8, 4);
+            GameGridInventory input = new GameGridInventory(9, 6);
+            GameGridInventory output = new GameGridInventory(9, 6);
             MachineryButton config = new MachineryButton("选择装置");
             MachineryText target = new MachineryText("当前装置：断头台", 6, HorizontalAlignmentOptions.Center, false);
             MachineryText status = new MachineryText("放入配件，过夜自动组装", 6, HorizontalAlignmentOptions.Center, false);
@@ -401,18 +381,18 @@ namespace WitchVisitors
                 pickerPanel.SetHidden(!pickerOpen);
                 window.Validate();
             };
-            config.SetCallback(togglePicker);
+            config.SetCallback(() => SafeInvoke("装置列表", togglePicker));
 
             for (int i = 0; i < AssemblyRecipes.Length; i++)
             {
                 int index = i;
-                MachineryButton entry = new MachineryButton(AssemblyRecipes[i].Name, () =>
+                MachineryButton entry = new MachineryButton(AssemblyRecipes[i].Name, () => SafeInvoke("选择装置", () =>
                 {
                     choose(index);
                     pickerOpen = false;
                     pickerPanel.SetHidden(true);
                     window.Validate();
-                });
+                }));
                 pickerStack.Add(entry);
             }
             pickerPanel.SetHidden(true);
@@ -587,7 +567,7 @@ namespace WitchVisitors
                 return;
             }
             ConsumePower(power, cost);
-            MachineHelper.OnMachineActioned(machine, null);
+            // 同上：没有模块格，OnMachineActioned(machine, null) 会空引用。
             StoryKit.Log("[拓展] 组装器过夜产出 " + crafted + " 件「" + recipe.Name + "」。");
         }
 
@@ -653,6 +633,23 @@ namespace WitchVisitors
                 {
                     item.Destroy();
                 }
+            }
+        }
+
+        /// <summary>
+        /// 按钮/物品回调里任何异常都不能逃出去：SelectableElementHandler 在
+        /// OnEventRelease 里调用回调，异常会跳过后面的 Deselect / Defocus，
+        /// 按钮就永久卡在「按下」外观，要再点一次才弹回来。
+        /// </summary>
+        private static void SafeInvoke(string what, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                StoryKit.Log("[拓展] " + what + " 出错（已忽略，界面状态已复位）：" + ex);
             }
         }
 

@@ -9,7 +9,6 @@ namespace WitchVisitors
     public class ModEntry : IMod
     {
         public const string ModId = "witch_visitors";
-        public const string ModName = "可能是魔法少女";
 
         public static ModManifest Manifest { get; private set; }
         public static ModLog Log { get; private set; }
@@ -32,6 +31,9 @@ namespace WitchVisitors
             ExpansionHydro.Init();
             ExpansionLoot.InitLoot();
             ExpansionTooltip.Init();
+            // 电话/物品特性这两张静态表与本地化无关，必须在读档后就能用：
+            // 否则读档直接拨 1208 会拿到原版的 BugDialog。
+            ExpansionPhone.RegisterDialogs();
             if (DebugTools.Enabled)
             {
                 Log.Log("已启用（调试快捷键开启）。F3 = 全部角色入队，F4 = 剧情推进，F5 = 全部支线顾客，F6 = 全部随机顾客，F7 = 剧情进度。");

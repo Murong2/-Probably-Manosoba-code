@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -102,13 +102,6 @@ namespace WitchVisitors
         internal Requirement Value(long value)
         {
             ValueNeed = value;
-            return this;
-        }
-
-        /// <summary>交一部分就给一句提示（在交货那一刻播）。</summary>
-        internal Requirement Partial(string line)
-        {
-            PartialLine = line;
             return this;
         }
 
@@ -546,21 +539,6 @@ namespace WitchVisitors
                 }
                 StoryProgress.OnPlayerRemovedOurClient(client);
             };
-        }
-
-        internal static bool HasAnyItemOfTag(string tag)
-        {
-            EmporiumEntry entry = EmporiumEntry.Instance;
-            if (entry == null)
-            {
-                return false;
-            }
-            return entry.GetAllOwnedItems().Any(item => item != null && item.IsTag(tag));
-        }
-
-        internal static bool IsGiftItemOfTag(GameItem item, string tag)
-        {
-            return item != null && item.IsTag(tag);
         }
     }
 }

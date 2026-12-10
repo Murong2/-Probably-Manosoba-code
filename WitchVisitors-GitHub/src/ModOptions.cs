@@ -9,9 +9,6 @@ namespace WitchVisitors
         internal const string RandomCustomerId = "random_customers";
         internal const string RandomQuestId = "random_sidequests";
 
-        internal const string HintTail =
-            "（默认关闭，主动打开可能破坏剧情沉浸感。如果随着主线进行，随机顾客和支线会以更合理的形式开启或关闭。只在存档内切换时生效）";
-
         internal static void Register(ModManifest manifest)
         {
             ModHelper.AddGameOptionSection(manifest.ID, SectionId, () => "可能是魔法少女：随机内容");

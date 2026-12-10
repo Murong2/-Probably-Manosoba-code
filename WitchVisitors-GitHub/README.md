@@ -10,10 +10,10 @@ Steam Workshop item: **3850936686** (being re-published after a wrongful removal
 - Main story with two parts (day 4–34 and after day 37), 30+ nodes, branch choices, multiple endings.
 - Requirements: buying, selling, donation and monetary-value checks; unmet requirements revisit after 3 days.
 - Random customers and side quests, unlocked progressively by story nodes; configurable per save.
-- 14 "魔女礼赠" gift items, 10 "监牢之物" items, a safe that only accepts gifts/jail items, two readable photos, a hand-written note.
+- 14 "魔女礼赠" gift items, 10 "监牢之物" items, a safe that accepts any owned item, two readable photos, a hand-written note.
 - A recurring "神秘的拾荒客" that sells scavenger goods plus jail items.
 - Six one-time story NPCs (mercenary, fan, thief, gossip, revolutionary, upper-class citizen) with vanilla-style trading behavior.
-- "Execution-device art" production chain (v1.3.23): a day-19 story client, a 400-credit Wilde service that hands over a forge, an assembler and a phone slip, seven craftable parts, eleven devices (own `special_art` item type), a hydroponic sapling grown for lumber, and two phone-summoned art buyers (one pays triple for devices matching 1-2 demanded tags). Details in [DESIGN.md](DESIGN.md).
+- "Execution-device art" production chain (v1.3.29): a day-19 story client, a 400-credit Wilde service that hands over a forge, an assembler and a phone slip, seven craftable parts (20/20/50/20/50/80/80 credits), eleven devices (own `special_art` item type, 120–300 credits), a hydroponic sapling grown for lumber, and two phone-summoned art buyers (the special one starts at a 900-credit budget and pays triple for devices matching 1-2 demanded tags); dialling the art contact never falls back to the vanilla bug dialog. Hollow-centred item art is now clickable over its whole footprint. Details in [DESIGN.md](DESIGN.md).
 
 ## Building
 
@@ -39,10 +39,10 @@ The build copies the DLL plus `manifest.xml`, `Textures/**` and `Books/**` into 
 
 ## Repository layout
 
-- `src/` — all 29 C# source files.
+- `src/` — all 30 C# source files.
 - `Textures/` — portrait sprites, item icons (`Items/`), paper UI sprites (`Paper/`).
 - `Books/` — JSON data for the two readable photos and the execution-device manual.
-- `manifest.xml` — mod manifest (v1.3.23).
+- `manifest.xml` — mod manifest (v1.3.29).
 - `DESIGN.md` — detailed design notes, story nodes and change history.
 - `AUDIT.md` — technical audit and security disclosure (also used for the Steam appeal).
 - `FILE_HASHES.sha256` — SHA-256 of every file in this repository.

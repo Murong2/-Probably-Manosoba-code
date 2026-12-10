@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -26,14 +26,6 @@ namespace WitchVisitors
         /// <summary>节点 101 = 15.1，102 = BE1。</summary>
         internal const int NodeBleed = 101;
         internal const int NodeBadEnd = 102;
-        internal const int NodeFinal = 16;
-
-        /// <summary>“收购”类节点：至少要卖出一件东西，离店时才算完成。</summary>
-        internal static bool IsBuyNode(int node)
-        {
-            return node == 1 || node == 2 || node == 3 || node == 5
-                || node == 8 || node == 9 || node == 10;
-        }
 
         /// <summary>节点“最早天数”（1–16 用 Days，17 之后在 StoryPart2 里）。</summary>
         internal static int EarliestDay(int node)
